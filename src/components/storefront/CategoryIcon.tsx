@@ -9,6 +9,7 @@ type IconName = "headphones" | "charger" | "cable" | "case" | "screen" | "car" |
 const CATEGORY_ICON_BY_SLUG: Record<string, IconName> = {
   headphones: "headphones",
   earphones: "headphones",
+  adapters: "charger",
   chargers: "charger",
   cables: "cable",
   "phone-cases": "case",

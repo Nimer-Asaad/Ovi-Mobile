@@ -1,11 +1,12 @@
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CategoryIcon } from "@/components/storefront/CategoryIcon";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductSearchBar } from "@/components/catalog/ProductSearchBar";
 import { ProductFilters } from "@/components/catalog/ProductFilters";
@@ -15,7 +16,6 @@ import { MobileFilterDrawer } from "@/components/catalog/MobileFilterDrawer";
 import { Pagination } from "@/components/catalog/Pagination";
 import { PriceRangeFilter } from "@/components/catalog/PriceRangeFilter";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Button } from "@/components/ui/Button";
 import { getSession } from "@/lib/auth/session";
 import { getCartEligibility } from "@/lib/cart";
 import {
@@ -127,9 +127,10 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   const hasPriceFilter = params.minPriceCents !== undefined || params.maxPriceCents !== undefined;
   const hasRestrictiveFilters = Boolean(params.q || params.category || params.brand || params.inStock || params.isNew || hasPriceFilter);
-  const activeFilterCount = [params.q, params.category, params.brand, params.inStock, params.isNew, hasPriceFilter, params.sort !== PRODUCT_SORT_OPTIONS.LATEST].filter(Boolean).length;
-  const firstResult = totalCount === 0 ? 0 : skip + 1;
-  const lastResult = Math.min(skip + products.length, totalCount);
+  const activeFilterCount = [params.q, params.category, params.brand, params.inStock, params.isNew, hasPriceFilter].filter(Boolean).length;
+  const title = activeCategory?.nameAr || activeCategory?.name || activeBrand?.name || (params.q ? "نتائج البحث" : "كل المنتجات");
+  const showChips = Boolean(params.q || params.inStock || params.isNew || hasPriceFilter || (params.category && params.brand));
+  const countLabel = totalCount === 1 ? "منتج واحد" : totalCount === 2 ? "منتجان" : totalCount >= 3 && totalCount <= 10 ? totalCount + " منتجات" : totalCount + " منتج";
   const filterProps = {
     categories,
     brands,
@@ -155,63 +156,64 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
+      <Header activeCategory={params.category} />
       <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-4 py-10">
-          <PageHeader
-            as="h1"
-            title={activeCategory ? activeCategory.nameAr ?? activeCategory.name : activeBrand ? activeBrand.name : "المنتجات"}
-            subtitle={totalCount > 0 ? `عرض ${firstResult}–${lastResult} من أصل ${totalCount} منتجًا · الصفحة ${effectivePage} من ${totalPages}` : hasRestrictiveFilters ? "لا توجد نتائج مطابقة للفلاتر الحالية" : "لا توجد منتجات متاحة حاليًا"}
-          />
-
-          <div className="mt-6">
-            <ProductSearchBar query={params.q} category={params.category} brand={params.brand} sort={params.sort} inStock={params.inStock} isNew={params.isNew} minPrice={params.minPrice} maxPrice={params.maxPrice} />
-          </div>
-
-          <div className="mt-6 flex flex-col gap-5 rounded-card border border-navy-soft bg-navy-surface p-4 sm:p-5">
-            <div className="flex items-end justify-between gap-3">
+        <section className="mx-auto max-w-[1520px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6">
+          <nav aria-label="مسار التصفح" className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-500 sm:mb-4">
+            <Link className="hover:text-gold-dark" href="/">الرئيسية</Link>
+            <span aria-hidden="true">/</span>
+            {activeCategory || activeBrand || params.q ? (
+              <Link className="hover:text-gold-dark" href="/products">كل المنتجات</Link>
+            ) : <span aria-current="page">كل المنتجات</span>}
+          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold-champagne/10 text-cyan-800 sm:h-12 sm:w-12">
+                <CategoryIcon slug={params.category ?? "all-products"} className="h-6 w-6 sm:h-7 sm:w-7" />
+              </span>
+              <h1 className="text-xl font-extrabold text-neutral-bg sm:text-2xl lg:text-3xl">{title}</h1>
+              <span className="whitespace-nowrap border-s border-slate-300 ps-3 text-sm font-semibold text-slate-600">{countLabel}</span>
+            </div>
+            <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-3">
               <MobileFilterDrawer activeFilterCount={activeFilterCount}>
                 <div className="flex flex-col gap-5">
+                  <ProductSearchBar {...urlFilters} query={params.q} />
+                  <PriceRangeFilter idPrefix="catalog-price" {...urlFilters} query={params.q} />
                   <ProductFilters {...filterProps} />
-                  <PriceRangeFilter idPrefix="mobile-price" query={params.q} category={params.category} brand={params.brand} sort={params.sort} inStock={params.inStock} isNew={params.isNew} minPrice={params.minPrice} maxPrice={params.maxPrice} />
                 </div>
               </MobileFilterDrawer>
-              <div className="w-full sm:w-64 sm:shrink-0 lg:ms-auto">
-                <ProductSortSelect sort={params.sort} query={params.q} category={params.category} brand={params.brand} inStock={params.inStock} isNew={params.isNew} minPrice={params.minPrice} maxPrice={params.maxPrice} />
-              </div>
+              <ProductSortSelect {...urlFilters} query={params.q} />
             </div>
-            <div className="hidden lg:block">
-              <div className="flex flex-col gap-5">
-                <ProductFilters {...filterProps} />
-                <PriceRangeFilter idPrefix="desktop-price" query={params.q} category={params.category} brand={params.brand} sort={params.sort} inStock={params.inStock} isNew={params.isNew} minPrice={params.minPrice} maxPrice={params.maxPrice} />
-              </div>
-            </div>
-            <ActiveFilterChips
-              query={params.q}
-              category={params.category ? { slug: params.category, label: activeCategory ? activeCategory.nameAr ?? activeCategory.name : params.category } : undefined}
-              brand={params.brand ? { slug: params.brand, label: activeBrand?.name ?? params.brand } : undefined}
-              sort={params.sort}
-              inStock={params.inStock}
-              isNew={params.isNew}
-              minPrice={params.minPrice}
-              maxPrice={params.maxPrice}
-              minPriceCents={params.minPriceCents}
-              maxPriceCents={params.maxPriceCents}
-            />
           </div>
+          {showChips && (
+            <div className="mt-3">
+              <ActiveFilterChips
+                query={params.q}
+                category={params.category ? { slug: params.category, label: activeCategory ? activeCategory.nameAr ?? activeCategory.name : params.category } : undefined}
+                brand={params.brand ? { slug: params.brand, label: activeBrand?.name ?? params.brand } : undefined}
+                sort={params.sort}
+                inStock={params.inStock}
+                isNew={params.isNew}
+                minPrice={params.minPrice}
+                maxPrice={params.maxPrice}
+                minPriceCents={params.minPriceCents}
+                maxPriceCents={params.maxPriceCents}
+              />
+            </div>
+          )}
 
           {products.length === 0 ? (
             <div className="mt-8">
               <EmptyState
                 title={hasRestrictiveFilters ? "لا توجد منتجات مطابقة" : "لا توجد منتجات متاحة حاليًا"}
                 message={hasRestrictiveFilters ? "لم نجد منتجات تطابق البحث أو الفلاتر الحالية. جرّب تعديلها أو مسحها." : "سيتم عرض المنتجات هنا عند توفرها."}
-                action={hasRestrictiveFilters && <Link href="/products"><Button variant="outline">مسح الفلاتر</Button></Link>}
+                action={hasRestrictiveFilters && <LinkButton href="/products" variant="outline">مسح الفلاتر</LinkButton>}
               />
             </div>
           ) : (
             <>
-              <div className="mt-8 grid animate-fade-in grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {products.map((product) => <ProductCard key={product.id} product={product} cartEligibility={cartEligibility} />)}
+              <div className={`mt-5 grid animate-fade-in grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:mt-6 ${products.length === 3 ? "" : "lg:grid-cols-4 xl:grid-cols-5"}`}>
+                {products.map((product) => <ProductCard catalog key={product.id} product={product} cartEligibility={cartEligibility} />)}
               </div>
               <Pagination currentPage={effectivePage} totalPages={totalPages} filters={urlFilters} />
             </>

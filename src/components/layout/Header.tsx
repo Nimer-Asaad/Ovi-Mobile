@@ -42,7 +42,7 @@ function SearchForm({ className }: { className?: string }) {
  * Two levels: a dark navy "chrome" bar (see tailwind.config.ts chrome.*
  * tokens, kept separate from the light navy.* tokens used by page content)
  * and a light category-navigation row built only from real `Category` rows. */
-export async function Header() {
+export async function Header({ activeCategory }: { activeCategory?: string } = {}) {
   const [user, categories] = await Promise.all([getSession(), getActiveCategories()]);
   const cartEligibility = getCartEligibility(user);
   const cartCount =
@@ -139,7 +139,7 @@ export async function Header() {
 
       <div className="border-t border-navy-soft bg-navy-surface">
         <div className="mx-auto max-w-[1520px]">
-          <CategoryStrip categories={categories} variant="pills" />
+          <CategoryStrip categories={categories} variant="pills" activeCategory={activeCategory} />
         </div>
       </div>
     </header>

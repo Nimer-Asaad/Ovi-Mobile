@@ -9,6 +9,7 @@ interface ProductThumbnailProps {
   secondaryUrl?: string;
   secondaryAlt?: string;
   priority?: boolean;
+  contain?: boolean;
   className?: string;
 }
 
@@ -22,6 +23,7 @@ export function ProductThumbnail({
   secondaryUrl,
   secondaryAlt,
   priority = false,
+  contain = false,
   className,
 }: ProductThumbnailProps) {
   const [primaryFailed, setPrimaryFailed] = useState(false);
@@ -48,7 +50,7 @@ export function ProductThumbnail({
         <img
           src={secondaryUrl}
           alt={secondaryAlt ?? alt}
-          className="absolute inset-0 h-full w-full object-cover opacity-0 transition-[opacity,transform] duration-500 group-hover:scale-[1.02] group-hover:opacity-100 group-focus-within:scale-[1.02] group-focus-within:opacity-100"
+          className={`absolute inset-0 h-full w-full opacity-0 transition-[opacity,transform] duration-500 group-hover:scale-[1.02] group-hover:opacity-100 group-focus-within:scale-[1.02] group-focus-within:opacity-100 ${contain ? "bg-white object-contain p-2" : "object-cover"}`}
           loading="lazy"
           decoding="async"
           onError={() => setSecondaryFailed(true)}

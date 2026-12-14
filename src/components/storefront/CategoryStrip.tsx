@@ -6,6 +6,7 @@ import type { StorefrontCategory } from "@/lib/catalog-queries";
 
 export interface CategoryStripProps {
   categories: StorefrontCategory[];
+  activeCategory?: string;
   /** "pills" — compact horizontal scroll row, used under the header.
    * "cards" — larger clickable tiles, used on the homepage. */
   variant?: "pills" | "cards";
@@ -15,7 +16,7 @@ export interface CategoryStripProps {
  * hardcoded list — so a link only ever exists if the category actually
  * exists. Always includes a trailing "كل المنتجات" link, and falls back to
  * that alone if there are no active categories yet. */
-export function CategoryStrip({ categories, variant = "pills" }: CategoryStripProps) {
+export function CategoryStrip({ categories, activeCategory, variant = "pills" }: CategoryStripProps) {
   if (variant === "cards") {
     return (
       <nav aria-label="تصفح أقسام المتجر" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
@@ -41,5 +42,5 @@ export function CategoryStrip({ categories, variant = "pills" }: CategoryStripPr
     );
   }
 
-  return <CategoryRail categories={categories} />;
+  return <CategoryRail categories={categories} activeCategory={activeCategory} />;
 }

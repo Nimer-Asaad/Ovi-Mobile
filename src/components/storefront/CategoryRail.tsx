@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { StorefrontCategory } from "@/lib/catalog-queries";
 
-export function CategoryRail({ categories }: { categories: StorefrontCategory[] }) {
+export function CategoryRail({ categories, activeCategory }: { categories: StorefrontCategory[]; activeCategory?: string }) {
   const rail = useRef<HTMLDivElement>(null);
   const drag = useRef<{ start: number; offset: number } | null>(null);
   const moved = useRef(false);
@@ -26,6 +26,17 @@ export function CategoryRail({ categories }: { categories: StorefrontCategory[] 
     update();
     return () => { observer.disconnect(); el.removeEventListener("scroll", update); };
   }, [categories]);
+
+  useEffect(() => {
+    const el = rail.current;
+    const selected = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!el || !selected) return;
+    const bounds = el.getBoundingClientRect();
+    const item = selected.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) {
+      el.scrollLeft += item.left + item.width / 2 - bounds.left - bounds.width / 2;
+    }
+  }, [activeCategory, categories]);
 
   function arrow(side: "right" | "left") {
     return (
@@ -74,8 +85,8 @@ export function CategoryRail({ categories }: { categories: StorefrontCategory[] 
         }}>
         <div className="flex w-max items-center gap-1 whitespace-nowrap md:gap-2">
           {categories.map((category) => (
-            <Link key={category.slug} draggable={false} href={`/products?category=${encodeURIComponent(category.slug)}`}
-              className="shrink-0 cursor-grab rounded-lg px-3 py-1.5 text-sm font-semibold text-neutral-bg/85 transition-colors hover:bg-gold-champagne/10 hover:text-gold-dark active:cursor-grabbing">
+            <Link key={category.slug} draggable={false} aria-current={category.slug === activeCategory ? "page" : undefined} href={`/products?category=${encodeURIComponent(category.slug)}`}
+              className="shrink-0 cursor-grab rounded-lg px-3 py-1.5 text-sm font-semibold text-neutral-bg/85 transition-colors hover:bg-gold-champagne/10 hover:text-gold-dark active:cursor-grabbing aria-[current=page]:bg-cyan-50 aria-[current=page]:font-bold aria-[current=page]:text-cyan-800">
               {category.nameAr ?? category.name}
             </Link>
           ))}
