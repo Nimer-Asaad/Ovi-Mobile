@@ -65,7 +65,7 @@ const product = await prisma.product.create({
     sku: `${runId}-product`,
     name: `${runId}-product`,
     retailPriceCents: 100,
-    wholesalePriceCents: 80,
+    wholesalePriceCents: 80, superWholesalePriceCents: 80,
     isActive: true,
   },
 });

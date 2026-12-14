@@ -99,7 +99,7 @@ async function main() {
     data: { type: STOCK_LOCATION_TYPES.WAREHOUSE, name: `${runId}-warehouse`, isDefault: true },
   });
   const product = await prisma.product.create({
-    data: { sku: `${runId}-product`, name: `${runId}-product`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true },
+    data: { sku: `${runId}-product`, name: `${runId}-product`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true },
   });
   await prisma.inventoryItem.create({ data: { productId: product.id, locationId: repCar.id, quantity: 100_000 } });
   await prisma.inventoryItem.create({ data: { productId: product.id, locationId: warehouse.id, quantity: 100_000 } });
@@ -108,7 +108,7 @@ async function main() {
   // oversell/concurrency test never interferes with every other case's
   // shared high-stock product.
   const scarceProduct = await prisma.product.create({
-    data: { sku: `${runId}-scarce`, name: `${runId}-scarce`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true },
+    data: { sku: `${runId}-scarce`, name: `${runId}-scarce`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true },
   });
   await prisma.inventoryItem.create({ data: { productId: scarceProduct.id, locationId: repCar.id, quantity: 5 } });
 

@@ -65,6 +65,7 @@ export default async function NewManualOrderPage({ searchParams }: NewManualOrde
       select: {
         id: true,
         businessName: true,
+        isSuperWholesale: true,
         contactPhone: true,
         user: { select: { id: true, name: true, email: true, phone: true } },
       },
@@ -79,6 +80,7 @@ export default async function NewManualOrderPage({ searchParams }: NewManualOrde
         nameAr: true,
         retailPriceCents: true,
         wholesalePriceCents: true,
+        superWholesalePriceCents: true,
         category: { select: { name: true, nameAr: true } },
         brand: { select: { name: true } },
         inventoryItems: {
@@ -132,6 +134,7 @@ export default async function NewManualOrderPage({ searchParams }: NewManualOrde
     nameAr: product.nameAr,
     retailPriceCents: product.retailPriceCents,
     wholesalePriceCents: product.wholesalePriceCents,
+    superWholesalePriceCents: product.superWholesalePriceCents,
     categoryLabel: product.category?.nameAr ?? product.category?.name ?? null,
     brandLabel: product.brand?.name ?? null,
     // Plain (non-variant, non-combo) total — a phone-variant product's

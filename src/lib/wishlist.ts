@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   MERCHANT_PRODUCT_CARD_SELECT,
+  SUPER_PRODUCT_CARD_SELECT,
   PUBLIC_PRODUCT_CARD_SELECT,
   type MerchantProductCard,
   type PriceMode,
@@ -51,10 +52,10 @@ export async function getWishlistPage(
   priceMode: PriceMode,
 ): Promise<Array<PublicProductCard | MerchantProductCard>> {
   try {
-    if (priceMode === "wholesale") {
+    if (priceMode !== "retail") {
       const items = await prisma.wishlistItem.findMany({
         where: { userId, product: { ...STOREFRONT_PRODUCT_WHERE } },
-        select: { product: { select: MERCHANT_PRODUCT_CARD_SELECT } },
+        select: { product: { select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT } },
         orderBy: { createdAt: "desc" },
         take: 60,
       });

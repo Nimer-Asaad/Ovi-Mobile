@@ -130,7 +130,7 @@ export async function Header() {
 
         <SearchForm className="pb-3 md:hidden" />
         {user?.role === ROLES.ADMIN && (
-          <AdminPricePreview wholesale={(await getStorefrontPriceMode(user)) === "wholesale"} />
+          <AdminPricePreview mode={await getStorefrontPriceMode(user)} />
         )}
       </div>
 

@@ -69,7 +69,7 @@ async function main() {
   const otherRep = await prisma.salesRepresentative.create({ data: { userId: otherRepUser.id, employeeCode: `${runId}-repB` } });
   const fixedRep = await prisma.salesRepresentative.create({ data: { userId: fixedRepUser.id, employeeCode: `${runId}-repFixed` } });
   const repCar = await prisma.stockLocation.create({ data: { type: STOCK_LOCATION_TYPES.REP_CAR, name: `${runId}-car`, salesRepId: rep.id } });
-  const product = await prisma.product.create({ data: { sku: `${runId}-p1`, name: `${runId}-p1`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true } });
+  const product = await prisma.product.create({ data: { sku: `${runId}-p1`, name: `${runId}-p1`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true } });
   await prisma.inventoryItem.create({ data: { productId: product.id, locationId: repCar.id, quantity: 100_000 } });
 
   // 2026-10-03 12:00 in Palestine (+03): the exact regression date.

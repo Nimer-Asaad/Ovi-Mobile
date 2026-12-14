@@ -79,7 +79,7 @@ export function parseCatalogSearchParams(raw: RawCatalogSearchParams): CatalogSe
 
 export function buildProductWhere(
   params: CatalogSearchParams,
-  priceField: "retailPriceCents" | "wholesalePriceCents",
+  priceField: "retailPriceCents" | "wholesalePriceCents" | "superWholesalePriceCents",
 ): Prisma.ProductWhereInput {
   const priceRange: Prisma.IntFilter = {};
   if (params.minPriceCents !== undefined) priceRange.gte = params.minPriceCents;
@@ -110,7 +110,7 @@ export function buildProductWhere(
 
 export function buildProductOrderBy(
   sort: ProductSort,
-  priceField: "retailPriceCents" | "wholesalePriceCents",
+  priceField: "retailPriceCents" | "wholesalePriceCents" | "superWholesalePriceCents",
 ): Prisma.ProductOrderByWithRelationInput[] {
   switch (sort) {
     case "oldest":

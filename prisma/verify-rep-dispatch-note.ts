@@ -81,7 +81,7 @@ async function main() {
   async function product(name: string, category: string | null) {
     skuSeq += 1;
     const created = await prisma.product.create({
-      data: { sku: `${runId}-${skuSeq}`, name, nameAr: name, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true, categoryId: await categoryId(category) },
+      data: { sku: `${runId}-${skuSeq}`, name, nameAr: name, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true, categoryId: await categoryId(category) },
     });
     productIds.push(created.id);
     return created;

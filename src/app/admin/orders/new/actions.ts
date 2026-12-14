@@ -101,6 +101,7 @@ export async function createManualOrder(
   // *suggests* a mode/id, every reference is re-verified against the DB.
   // ---------------------------------------------------------------------
   let resolvedCustomerId: string | null = null;
+  let isSuperWholesale = false;
   let resolvedMerchantId: string | null = null;
 
   if (customerMode === MANUAL_ORDER_CUSTOMER_MODES.EXISTING_CUSTOMER) {
@@ -121,7 +122,7 @@ export async function createManualOrder(
     }
     const merchant = await prisma.merchant.findUnique({
       where: { id: parsed.data.merchantId },
-      select: { id: true, status: true, userId: true, user: { select: { isActive: true } } },
+      select: { id: true, status: true, isSuperWholesale: true, userId: true, user: { select: { isActive: true } } },
     });
     // A merchant with no linked User (userId null — a login-less/offline
     // trader, see the Merchant model's doc comment) is still fully eligible
@@ -134,6 +135,7 @@ export async function createManualOrder(
       return { error: "التاجر المحدد غير معتمد أو غير صالح" };
     }
     resolvedMerchantId = merchant.id;
+    isSuperWholesale = merchant.isSuperWholesale;
     // Order.merchantId (set from resolvedMerchantId above) is the real,
     // direct link to the merchant — customerId is a separate, independently
     // nullable field that only matters when the merchant also happens to
@@ -182,6 +184,7 @@ export async function createManualOrder(
       inventoryTrackingMode: true,
       retailPriceCents: true,
       wholesalePriceCents: true,
+      superWholesalePriceCents: true,
       colorOptions: { select: { colorId: true, color: { select: { name: true, nameAr: true } } } },
       variants: { where: { isActive: true }, select: { id: true, variantCode: true, phoneModel: { select: { name: true, nameAr: true, phoneBrand: { select: { name: true, nameAr: true } } } } } },
       // Active only — order creation is a sale-facing flow, same eligibility
@@ -252,7 +255,7 @@ export async function createManualOrder(
   if (isAssistant) {
     for (const item of lines) {
       const product = productById.get(item.productId)!;
-      item.unitPriceCents = customerMode === MANUAL_ORDER_CUSTOMER_MODES.EXISTING_MERCHANT ? product.wholesalePriceCents : product.retailPriceCents;
+      item.unitPriceCents = isSuperWholesale ? product.superWholesalePriceCents : customerMode === MANUAL_ORDER_CUSTOMER_MODES.EXISTING_MERCHANT ? product.wholesalePriceCents : product.retailPriceCents;
       item.bonusQuantity = 0;
     }
   }

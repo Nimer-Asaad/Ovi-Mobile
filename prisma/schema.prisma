@@ -130,6 +130,7 @@ model Merchant {
   /// already carries exactly the right existing semantics everywhere else in
   /// the app (wholesale pricing hidden, checkout/manual-order/rep-sale
   /// eligibility all already gate on status === APPROVED).
+  isSuperWholesale Boolean @default(false)
   status        String               @default("PENDING")
   approvedAt    DateTime?
   assignedRepId String?
@@ -397,6 +398,7 @@ model Product {
   retailPriceCents    Int
   /// Smallest currency unit. Only visible to approved wholesale merchants.
   wholesalePriceCents Int
+  superWholesalePriceCents Int
   /// Smallest currency unit. Internal cost, admin-only.
   costCents           Int?
 

@@ -69,7 +69,7 @@ async function createProduct(locationId: string, initialQuantity = 100) {
       sku: `${runId}-${sequence}`,
       name: `${runId}-product-${sequence}`,
       retailPriceCents: 1000,
-      wholesalePriceCents: 800,
+      wholesalePriceCents: 800, superWholesalePriceCents: 600,
       isActive: true,
     },
   });

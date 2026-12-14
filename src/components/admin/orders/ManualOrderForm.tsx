@@ -22,6 +22,7 @@ export interface ManualOrderCustomerOption {
 }
 
 export interface ManualOrderMerchantOption {
+  isSuperWholesale: boolean;
   id: string;
   businessName: string;
   /** Contact phone for a login-less/offline merchant (see the Merchant
@@ -74,6 +75,7 @@ export interface ManualOrderProductOption {
   nameAr: string | null;
   retailPriceCents: number;
   wholesalePriceCents: number;
+  superWholesalePriceCents: number;
   categoryLabel: string | null;
   brandLabel: string | null;
   stock: number;
@@ -197,12 +199,27 @@ export function ManualOrderForm({
   );
   const [walkInAccountId, setWalkInAccountId] = useState(initialWalkIn?.id ?? "");
 
-  const priceMode = customerMode === MANUAL_ORDER_CUSTOMER_MODES.EXISTING_MERCHANT ? "wholesale" : "retail";
+  const merchantTier = merchants.find((m) => m.id === selectedMerchantId)?.isSuperWholesale ? "superWholesale" : "wholesale";
+  const priceMode = customerMode === MANUAL_ORDER_CUSTOMER_MODES.EXISTING_MERCHANT ? merchantTier : "retail";
   const isMerchantMode = customerMode === MANUAL_ORDER_CUSTOMER_MODES.EXISTING_MERCHANT;
   const isWalkInMode = customerMode === MANUAL_ORDER_CUSTOMER_MODES.WALK_IN;
   const debtTrackingActive = isMerchantMode || trackAsAccountDebt;
 
+  function updateTierPrices(superTier: boolean, merchant: boolean) {
+    setLines((current) => current.map((line) => {
+      const product = products.find((p) => p.id === line.productId);
+      if (!product) return line;
+      const previous = priceMode === "superWholesale" ? product.superWholesalePriceCents
+        : priceMode === "wholesale" ? product.wholesalePriceCents : product.retailPriceCents;
+      if (!isAssistant && line.unitPriceCents !== previous) return line;
+      const unitPriceCents = superTier ? product.superWholesalePriceCents
+        : merchant ? product.wholesalePriceCents : product.retailPriceCents;
+      return { ...line, unitPriceCents };
+    }));
+  }
+
   function handleModeChange(mode: string) {
+    updateTierPrices(false, mode === MANUAL_ORDER_CUSTOMER_MODES.EXISTING_MERCHANT);
     setCustomerMode(mode);
     setSelectedCustomerId("");
     setSelectedMerchantId("");
@@ -224,6 +241,7 @@ export function ManualOrderForm({
   function handleSelectMerchant(id: string) {
     setSelectedMerchantId(id);
     const merchant = merchants.find((m) => m.id === id);
+    updateTierPrices(merchant?.isSuperWholesale ?? false, true);
     if (merchant) {
       // Offline merchant (no linked User) falls back to its own
       // businessName/contactPhone — same fields used for the account it
@@ -239,7 +257,7 @@ export function ManualOrderForm({
   );
 
   function handleAddProduct(product: ManualOrderProductOption, colorId: string | null, variantId: string | null = null, deviceColorVariantId: string | null = null) {
-    const unitPriceCents = priceMode === "wholesale" ? product.wholesalePriceCents : product.retailPriceCents;
+    const unitPriceCents = priceMode === "superWholesale" ? product.superWholesalePriceCents : priceMode === "wholesale" ? product.wholesalePriceCents : product.retailPriceCents;
     const color = product.colorOptions?.find((option) => option.id === colorId) ?? null;
     const variant = product.variantOptions?.find((option) => option.id === variantId) ?? null;
     const combo = product.deviceColorVariantOptions?.find((option) => option.id === deviceColorVariantId) ?? null;
@@ -387,7 +405,7 @@ export function ManualOrderForm({
                   const suffix = merchant.user?.name ?? merchant.contactPhone;
                   return (
                     <option key={merchant.id} value={merchant.id}>
-                      {merchant.businessName}
+                      {merchant.businessName}{merchant.isSuperWholesale ? " (جملة الجملة)" : ""}
                       {suffix ? ` — ${suffix}` : ""}
                     </option>
                   );

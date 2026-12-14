@@ -104,7 +104,7 @@ export default async function CartPage() {
                 </p>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="text-sm text-gold-champagne">{formatCurrencyFromCents(unitPriceCents)}</span>
-                  <Badge variant={isWholesale ? "gold" : "neutral"}>{isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
+                  <Badge variant={isWholesale ? "gold" : "neutral"}>{"superWholesalePriceCents" in item.product ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
                 </div>
               </div>
 

@@ -67,6 +67,7 @@ export default async function AdminProductsPage() {
         .reduce((sum, item) => sum + item.quantity, 0),
       retailPriceCents: product.retailPriceCents,
       wholesalePriceCents: product.wholesalePriceCents,
+      superWholesalePriceCents: product.superWholesalePriceCents,
       // Thumbnail is always the main image (isMain items are enforced IMAGE-only server-side).
       thumbnail: product.images[0] ?? null,
       toggleAction: toggleProductActive.bind(null, product.id),

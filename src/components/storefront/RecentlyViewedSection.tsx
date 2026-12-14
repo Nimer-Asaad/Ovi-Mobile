@@ -20,13 +20,14 @@ function isNullableString(value: unknown): boolean {
   return value === null || typeof value === "string";
 }
 
-function parseRecentProducts(payload: unknown): RecentProduct[] | null {
+function parseRecentProducts(payload: unknown, priceMode: PriceMode): RecentProduct[] | null {
   if (!isRecord(payload) || !Array.isArray(payload.products)) return null;
   const products: RecentProduct[] = [];
   for (const value of payload.products.slice(0, 8)) {
     if (!isRecord(value)) return null;
     const hasRetailPrice = typeof value.retailPriceCents === "number";
     const hasWholesalePrice = typeof value.wholesalePriceCents === "number";
+    const hasSuperPrice = typeof value.superWholesalePriceCents === "number";
     const createdAt = typeof value.createdAt === "string" ? new Date(value.createdAt) : null;
     if (
       typeof value.id !== "string" || typeof value.sku !== "string" || typeof value.name !== "string" ||
@@ -36,7 +37,8 @@ function parseRecentProducts(payload: unknown): RecentProduct[] | null {
       !value.inventoryItems.every((item) => isRecord(item) && typeof item.quantity === "number") ||
       !(value.category === null || (isRecord(value.category) && typeof value.category.name === "string" && isNullableString(value.category.nameAr))) ||
       !(value.brand === null || (isRecord(value.brand) && typeof value.brand.name === "string")) ||
-      hasRetailPrice === hasWholesalePrice || !createdAt || Number.isNaN(createdAt.getTime())
+      hasRetailPrice !== (priceMode === "retail") || hasWholesalePrice !== (priceMode === "wholesale") ||
+      hasSuperPrice !== (priceMode === "superWholesale") || !createdAt || Number.isNaN(createdAt.getTime())
     ) return null;
     products.push({ ...value, createdAt } as unknown as RecentProduct);
   }
@@ -52,7 +54,7 @@ function loadRecentProducts(ids: string[], priceMode: PriceMode): Promise<Recent
     body: JSON.stringify({ ids }),
     cache: "no-store",
   })
-    .then(async (response) => response.ok ? parseRecentProducts(await response.json()) ?? [] : [])
+    .then(async (response) => response.ok ? parseRecentProducts(await response.json(), priceMode) ?? [] : [])
     .catch(() => []);
   recentRequestCache = { key, promise };
   void promise.finally(() => {
@@ -76,7 +78,7 @@ export function RecentlyViewedSection({ cartEligibility, priceMode }: { cartElig
     if (ids.length === 0) return;
     let active = true;
     void loadRecentProducts(ids, priceMode).then((recentProducts) => {
-      if (active) setProducts(recentProducts.filter((product) => ("wholesalePriceCents" in product) === (priceMode === "wholesale")));
+      if (active) setProducts(recentProducts);
     });
     return () => { active = false; };
   }, [revision, priceMode]);

@@ -23,6 +23,7 @@ import {
   getActiveBrands,
   PUBLIC_PRODUCT_CARD_SELECT,
   MERCHANT_PRODUCT_CARD_SELECT,
+  SUPER_PRODUCT_CARD_SELECT,
 } from "@/lib/catalog-queries";
 import {
   buildProductOrderBy,
@@ -89,7 +90,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   }
   const user = await getSession();
   const priceMode = await getStorefrontPriceMode(user);
-  const priceField = priceMode === "wholesale" ? "wholesalePriceCents" : "retailPriceCents";
+  const priceField = priceMode === "superWholesale" ? "superWholesalePriceCents" : priceMode === "wholesale" ? "wholesalePriceCents" : "retailPriceCents";
   const where = buildProductWhere(params, priceField);
   const totalCount = await prisma.product.count({ where });
   const totalPages = Math.max(1, Math.ceil(totalCount / PRODUCTS_PAGE_SIZE));
@@ -103,10 +104,10 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const skip = (effectivePage - 1) * PRODUCTS_PAGE_SIZE;
 
   const [products, activeCategory, activeBrand, categories, brands] = await Promise.all([
-    priceMode === "wholesale"
+    priceMode !== "retail"
       ? prisma.product.findMany({
           where,
-          select: MERCHANT_PRODUCT_CARD_SELECT,
+          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: buildProductOrderBy(params.sort, priceField),
           skip,
           take: PRODUCTS_PAGE_SIZE,

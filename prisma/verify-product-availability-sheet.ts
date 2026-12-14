@@ -85,7 +85,7 @@ async function main() {
         sku: `${runId}-${label}`,
         name: `${runId}-${label}`,
         retailPriceCents: 1000,
-        wholesalePriceCents: 800,
+        wholesalePriceCents: 800, superWholesalePriceCents: 600,
         isActive: true,
         variantMode: mode === "COMPAT" ? "PHONE_COMPATIBILITY" : "NONE",
         inventoryTrackingMode: mode === "DEVICE" ? "DEVICE_MODEL_COLOR" : "TOTAL_STOCK",

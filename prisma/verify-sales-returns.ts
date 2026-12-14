@@ -81,9 +81,9 @@ async function main() {
   const repB = await prisma.salesRepresentative.create({ data: { userId: repUserB.id, employeeCode: `${runId}-repB` } });
   const repCarB = await prisma.stockLocation.create({ data: { type: STOCK_LOCATION_TYPES.REP_CAR, name: `${runId}-carB`, salesRepId: repB.id } });
   const warehouse = await prisma.stockLocation.create({ data: { type: STOCK_LOCATION_TYPES.WAREHOUSE, name: `${runId}-warehouse`, isDefault: true } });
-  const product = await prisma.product.create({ data: { sku: `${runId}-p1`, name: `${runId}-p1`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true } });
-  const product2 = await prisma.product.create({ data: { sku: `${runId}-p2`, name: `${runId}-p2`, retailPriceCents: 700, wholesalePriceCents: 500, isActive: true } });
-  const product3 = await prisma.product.create({ data: { sku: `${runId}-p3`, name: `${runId}-p3`, retailPriceCents: 111, wholesalePriceCents: 100, isActive: true } });
+  const product = await prisma.product.create({ data: { sku: `${runId}-p1`, name: `${runId}-p1`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true } });
+  const product2 = await prisma.product.create({ data: { sku: `${runId}-p2`, name: `${runId}-p2`, retailPriceCents: 700, wholesalePriceCents: 500, superWholesalePriceCents: 300, isActive: true } });
+  const product3 = await prisma.product.create({ data: { sku: `${runId}-p3`, name: `${runId}-p3`, retailPriceCents: 111, wholesalePriceCents: 100, superWholesalePriceCents: 100, isActive: true } });
   for (const p of [product, product2, product3]) {
     await prisma.inventoryItem.create({ data: { productId: p.id, locationId: repCar.id, quantity: 100_000 } });
     await prisma.inventoryItem.create({ data: { productId: p.id, locationId: warehouse.id, quantity: 500 } });

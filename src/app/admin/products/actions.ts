@@ -43,7 +43,7 @@ function parseProductForm(formData: FormData) {
     supplierId: formData.get("supplierId")?.toString() || undefined,
     retailPriceCents: formData.get("retailPriceCents")?.toString() ?? "",
     wholesalePriceCents: formData.get("wholesalePriceCents")?.toString() ?? "",
-    costCents: formData.get("costCents")?.toString() || undefined,
+    superWholesalePriceCents: formData.get("superWholesalePriceCents")?.toString() ?? "",
   });
 }
 
@@ -246,7 +246,7 @@ export async function createProduct(
         supplierId: parsed.data.supplierId,
         retailPriceCents: parsed.data.retailPriceCents,
         wholesalePriceCents: parsed.data.wholesalePriceCents,
-        costCents: parsed.data.costCents,
+        superWholesalePriceCents: parsed.data.superWholesalePriceCents,
         isFeatured,
         variantMode: usesPhoneVariants ? PRODUCT_VARIANT_MODES.PHONE_COMPATIBILITY : PRODUCT_VARIANT_MODES.NONE,
         variantAllocationStatus: usesPhoneVariants ? VARIANT_ALLOCATION_STATUSES.PENDING : VARIANT_ALLOCATION_STATUSES.NOT_REQUIRED,
@@ -321,7 +321,7 @@ export async function updateProduct(
         supplierId: parsed.data.supplierId ?? null,
         retailPriceCents: parsed.data.retailPriceCents,
         wholesalePriceCents: parsed.data.wholesalePriceCents,
-        costCents: parsed.data.costCents ?? null,
+        superWholesalePriceCents: parsed.data.superWholesalePriceCents,
         isFeatured,
       },
     });

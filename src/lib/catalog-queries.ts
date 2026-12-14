@@ -66,7 +66,12 @@ export const MERCHANT_PRODUCT_CARD_SELECT = {
   },
 } satisfies Prisma.ProductSelect;
 
-export type MerchantProductCard = Prisma.ProductGetPayload<{ select: typeof MERCHANT_PRODUCT_CARD_SELECT }>;
+export const SUPER_PRODUCT_CARD_SELECT = {
+  ...MERCHANT_PRODUCT_CARD_SELECT, wholesalePriceCents: false, superWholesalePriceCents: true,
+} satisfies Prisma.ProductSelect;
+
+export type MerchantProductCard = Prisma.ProductGetPayload<{ select: typeof MERCHANT_PRODUCT_CARD_SELECT }>
+  | Prisma.ProductGetPayload<{ select: typeof SUPER_PRODUCT_CARD_SELECT }>;
 
 export const PUBLIC_PRODUCT_DETAIL_SELECT = {
   id: true,
@@ -186,7 +191,11 @@ export const MERCHANT_PRODUCT_DETAIL_SELECT = {
 
 export type MerchantProductDetail = Prisma.ProductGetPayload<{ select: typeof MERCHANT_PRODUCT_DETAIL_SELECT }>;
 
-export type PriceMode = "retail" | "wholesale";
+export const SUPER_PRODUCT_DETAIL_SELECT = {
+  ...MERCHANT_PRODUCT_DETAIL_SELECT, wholesalePriceCents: false, superWholesalePriceCents: true,
+} satisfies Prisma.ProductSelect;
+
+export type PriceMode = "retail" | "wholesale" | "superWholesale";
 
 /** Only an APPROVED wholesale merchant sees wholesale pricing anywhere.
  * Guests, retail customers, admins, sales reps, and pending/rejected
@@ -194,24 +203,20 @@ export type PriceMode = "retail" | "wholesale";
  * cart anyway — they just see the same price a guest would). */
 export function getPriceModeForUser(user: SessionUser | null): PriceMode {
   if (user && user.role === ROLES.WHOLESALE_MERCHANT && user.merchantStatus === MERCHANT_STATUSES.APPROVED) {
-    return "wholesale";
+    return user.isSuperWholesale ? "superWholesale" : "wholesale";
   }
   return "retail";
 }
 
-/** True if the given card/detail object came from a wholesale-mode query —
- * used to pick which price field to read and whether to show the "سعر
- * الجملة" badge, without threading `priceMode` through every component. */
-export function isWholesalePriced(
-  product: { wholesalePriceCents: number } | { retailPriceCents: number },
-): product is { wholesalePriceCents: number } {
-  return "wholesalePriceCents" in product;
+type CatalogPrice = { retailPriceCents: number } | { wholesalePriceCents: number } | { superWholesalePriceCents: number };
+
+export function isWholesalePriced(product: CatalogPrice): boolean {
+  return "wholesalePriceCents" in product || "superWholesalePriceCents" in product;
 }
 
-export function readCatalogPriceCents(
-  product: { wholesalePriceCents: number } | { retailPriceCents: number },
-): number {
-  return isWholesalePriced(product) ? product.wholesalePriceCents : product.retailPriceCents;
+export function readCatalogPriceCents(product: CatalogPrice): number {
+  if ("superWholesalePriceCents" in product) return product.superWholesalePriceCents;
+  return "wholesalePriceCents" in product ? product.wholesalePriceCents : product.retailPriceCents;
 }
 
 export interface StorefrontCategory {

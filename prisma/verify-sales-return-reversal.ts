@@ -74,14 +74,14 @@ async function main() {
   const rep = await prisma.salesRepresentative.create({ data: { userId: repUser.id, employeeCode: `${runId}-rep` } });
   const repCar = await prisma.stockLocation.create({ data: { type: STOCK_LOCATION_TYPES.REP_CAR, name: `${runId}-car`, salesRepId: rep.id } });
   const warehouse = await prisma.stockLocation.create({ data: { type: STOCK_LOCATION_TYPES.WAREHOUSE, name: `${runId}-warehouse`, isDefault: true } });
-  const product = await prisma.product.create({ data: { sku: `${runId}-p1`, name: `${runId}-p1`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true } });
+  const product = await prisma.product.create({ data: { sku: `${runId}-p1`, name: `${runId}-p1`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true } });
   await prisma.inventoryItem.create({ data: { productId: product.id, locationId: repCar.id, quantity: 100_000 } });
   await prisma.inventoryItem.create({ data: { productId: product.id, locationId: warehouse.id, quantity: 500 } });
   // Separate low-stock product, isolated to CASE 8 only, so the
   // insufficient-stock reversal test has a deterministic, small car
   // quantity to drain rather than depending on the shared high-stock
   // product's ever-changing absolute level.
-  const scarceProduct = await prisma.product.create({ data: { sku: `${runId}-scarce`, name: `${runId}-scarce`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true } });
+  const scarceProduct = await prisma.product.create({ data: { sku: `${runId}-scarce`, name: `${runId}-scarce`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true } });
   await prisma.inventoryItem.create({ data: { productId: scarceProduct.id, locationId: repCar.id, quantity: 5 } });
 
   interface SellItem {

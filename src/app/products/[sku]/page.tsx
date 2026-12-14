@@ -20,7 +20,9 @@ import {
   PUBLIC_PRODUCT_CARD_SELECT,
   PUBLIC_PRODUCT_DETAIL_SELECT,
   MERCHANT_PRODUCT_CARD_SELECT,
+  SUPER_PRODUCT_CARD_SELECT,
   MERCHANT_PRODUCT_DETAIL_SELECT,
+  SUPER_PRODUCT_DETAIL_SELECT,
 } from "@/lib/catalog-queries";
 
 // Queries live DB/session data on every request — force dynamic rendering
@@ -43,10 +45,10 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   let product;
   try {
     product =
-      priceMode === "wholesale"
+      priceMode !== "retail"
         ? await prisma.product.findFirst({
             where: { sku: sku.toUpperCase(), ...STOREFRONT_PRODUCT_WHERE },
-            select: MERCHANT_PRODUCT_DETAIL_SELECT,
+            select: priceMode === "superWholesale" ? SUPER_PRODUCT_DETAIL_SELECT : MERCHANT_PRODUCT_DETAIL_SELECT,
           })
         : await prisma.product.findFirst({
             where: { sku: sku.toUpperCase(), ...STOREFRONT_PRODUCT_WHERE },
@@ -115,10 +117,10 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const brandName = product.brand?.name ?? null;
 
   const relatedProductsQuery = product.categoryId
-    ? priceMode === "wholesale"
+    ? priceMode !== "retail"
       ? prisma.product.findMany({
           where: { ...STOREFRONT_PRODUCT_WHERE, categoryId: product.categoryId, id: { not: product.id } },
-          select: MERCHANT_PRODUCT_CARD_SELECT,
+          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
           take: 4,
         })
@@ -155,6 +157,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                 brandName={brandName}
                 priceCents={priceCents}
                 isWholesale={isWholesale}
+                isSuperWholesale={priceMode === "superWholesale"}
                 isFeatured={product.isFeatured}
                 totalStock={totalStock}
                 colorOptions={colorOptions}

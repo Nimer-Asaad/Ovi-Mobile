@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import {
   MERCHANT_PRODUCT_CARD_SELECT,
+  SUPER_PRODUCT_CARD_SELECT,
   PUBLIC_PRODUCT_CARD_SELECT,
 } from "@/lib/catalog-queries";
 
@@ -34,10 +35,10 @@ export async function POST(request: Request) {
   try {
     const user = await getSession();
     const priceMode = await getStorefrontPriceMode(user);
-    const products = priceMode === "wholesale"
+    const products = priceMode !== "retail"
       ? await prisma.product.findMany({
           where: { id: { in: ids }, ...STOREFRONT_PRODUCT_WHERE },
-          select: MERCHANT_PRODUCT_CARD_SELECT,
+          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
         })
       : await prisma.product.findMany({
           where: { id: { in: ids }, ...STOREFRONT_PRODUCT_WHERE },

@@ -23,7 +23,8 @@ export default async function CheckoutPage() {
     redirect("/cart");
   }
 
-  const isWholesale = getPriceModeForUser(user) === "wholesale";
+  const priceMode = getPriceModeForUser(user);
+  const isWholesale = priceMode !== "retail";
   const totalCents = getCartTotalCents(cart);
 
   return (
@@ -70,7 +71,7 @@ export default async function CheckoutPage() {
               })}
 
               <Badge variant={isWholesale ? "gold" : "neutral"} className="self-start">
-                {isWholesale ? "أسعار الجملة" : "أسعار المفرق"}
+                {priceMode === "superWholesale" ? "أسعار جملة الجملة" : isWholesale ? "أسعار الجملة" : "أسعار المفرق"}
               </Badge>
 
               <div className="mt-2 flex items-center justify-between border-t border-navy-soft pt-3">

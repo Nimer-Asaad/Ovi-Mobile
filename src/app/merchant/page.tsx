@@ -45,7 +45,7 @@ export default async function MerchantDashboardPage() {
           <Badge variant="success">معتمد</Badge>
         </CardHeader>
         <CardContent>
-          حسابك معتمد ويمكنك الشراء بأسعار الجملة وتصفح سجل طلباتك.
+          حسابك معتمد ويمكنك الشراء بأسعار {user.isSuperWholesale ? "جملة الجملة" : "الجملة"} وتصفح سجل طلباتك.
         </CardContent>
       </Card>
 

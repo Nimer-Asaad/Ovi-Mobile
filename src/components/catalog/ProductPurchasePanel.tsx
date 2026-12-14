@@ -18,6 +18,7 @@ export interface ProductPurchasePanelProps {
   brandName: string | null;
   priceCents: number;
   isWholesale: boolean;
+  isSuperWholesale: boolean;
   isFeatured: boolean;
   /** Whole-product stock, used only for a non-variant product — a
    * PHONE_COMPATIBILITY product's stock always comes from the selected
@@ -66,6 +67,7 @@ export function ProductPurchasePanel({
   brandName,
   priceCents,
   isWholesale,
+  isSuperWholesale,
   isFeatured,
   totalStock,
   colorOptions,
@@ -119,7 +121,7 @@ export function ProductPurchasePanel({
 
       <div className="flex items-center gap-3 border-t border-navy-soft pt-4">
         <p className="text-3xl font-semibold text-gold-champagne">{formatCurrencyFromCents(priceCents)}</p>
-        <Badge variant={isWholesale ? "gold" : "neutral"}>{isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
+        <Badge variant={isWholesale ? "gold" : "neutral"}>{isSuperWholesale ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
       </div>
 
       {usesVariants && (

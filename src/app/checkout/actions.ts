@@ -90,7 +90,8 @@ export async function placeOrder(_prevState: CheckoutState, formData: FormData):
   // checkout availability (matches getAvailableStock/STOCK_CHECK_PRODUCT_SELECT).
   const warehouse = await getMainWarehouse();
 
-  const isWholesaleOrder = getPriceModeForUser(user) === "wholesale";
+  const mode = getPriceModeForUser(user);
+  const isWholesaleOrder = mode !== "retail";
 
   const orderItemsData = cart.items.map((item) => {
     const unitPriceCents = readCatalogPriceCents(item.product);
@@ -132,7 +133,10 @@ export async function placeOrder(_prevState: CheckoutState, formData: FormData):
   let merchantId: string | undefined;
   if (isWholesaleOrder) {
     const merchant = await prisma.merchant.findUnique({ where: { userId: user.id } });
-    merchantId = merchant?.id;
+    if (!merchant || merchant.status !== "APPROVED" || merchant.isSuperWholesale !== (mode === "superWholesale")) {
+      return { error: "تغيّرت فئة حسابك. يرجى تحديث السلة قبل إتمام الطلب." };
+    }
+    merchantId = merchant.id;
   }
 
   const orderData = {

@@ -45,6 +45,7 @@ export interface SessionUser {
   email: string;
   /** Only meaningful when role is WHOLESALE_MERCHANT; null otherwise. */
   merchantStatus: string | null;
+  isSuperWholesale?: boolean;
 }
 
 /** Create a DB-backed session row and set the opaque session cookie. Also
@@ -126,6 +127,7 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
     role: session.user.role as Role,
     name: session.user.name,
     email: session.user.email,
+    isSuperWholesale: session.user.merchantProfile?.isSuperWholesale ?? false,
     merchantStatus: session.user.merchantProfile?.status ?? null,
   };
 });

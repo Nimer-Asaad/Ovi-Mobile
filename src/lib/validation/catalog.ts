@@ -71,15 +71,6 @@ const requiredMoney = (label: string) =>
     })
     .transform((v) => Math.round(Number(v) * 100));
 
-const optionalMoney = (label: string) =>
-  z
-    .string()
-    .optional()
-    .refine((v) => !v || (Number.isFinite(Number(v)) && Number(v) >= 0), {
-      message: `${label} يجب أن يكون رقماً موجباً أو صفر`,
-    })
-    .transform((v) => (v && v.trim() !== "" ? Math.round(Number(v) * 100) : undefined));
-
 export const productSchema = z
   .object({
     name: z.string().min(2, "اسم المنتج يجب أن يكون حرفين على الأقل"),
@@ -94,15 +85,15 @@ export const productSchema = z
     supplierId: z.string().optional(),
     retailPriceCents: requiredMoney("سعر التجزئة"),
     wholesalePriceCents: requiredMoney("سعر الجملة"),
-    costCents: optionalMoney("سعر التكلفة"),
+    superWholesalePriceCents: requiredMoney("سعر جملة الجملة").refine((v) => v > 0 && v <= 2147483647, "أدخل سعر جملة الجملة أكبر من صفر"),
   })
   .refine((data) => data.retailPriceCents >= data.wholesalePriceCents, {
     message: "سعر التجزئة يجب أن يكون أكبر من أو يساوي سعر الجملة",
     path: ["retailPriceCents"],
   })
-  .refine((data) => data.costCents === undefined || data.wholesalePriceCents >= data.costCents, {
-    message: "سعر الجملة يجب أن يكون أكبر من أو يساوي سعر التكلفة",
-    path: ["wholesalePriceCents"],
+  .refine((data) => data.wholesalePriceCents >= data.superWholesalePriceCents, {
+    message: "سعر جملة الجملة لا يمكن أن يتجاوز سعر الجملة",
+    path: ["superWholesalePriceCents"],
   });
 
 export type ProductInput = z.infer<typeof productSchema>;

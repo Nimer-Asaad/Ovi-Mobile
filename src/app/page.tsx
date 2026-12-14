@@ -10,6 +10,7 @@ import {
   getActiveBrands,
   PUBLIC_PRODUCT_CARD_SELECT,
   MERCHANT_PRODUCT_CARD_SELECT,
+  SUPER_PRODUCT_CARD_SELECT,
 } from "@/lib/catalog-queries";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -40,10 +41,10 @@ export default async function HomePage() {
   const [categories, brands, featuredProducts, newArrivals, collections, cartItemCount] = await Promise.all([
     getActiveCategories(),
     getActiveBrands(),
-    priceMode === "wholesale"
+    priceMode !== "retail"
       ? prisma.product.findMany({
           where: { ...STOREFRONT_PRODUCT_WHERE, isFeatured: true },
-          select: MERCHANT_PRODUCT_CARD_SELECT,
+          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
           take: 8,
         })
@@ -53,10 +54,10 @@ export default async function HomePage() {
           orderBy: { createdAt: "desc" },
           take: 8,
         }),
-    priceMode === "wholesale"
+    priceMode !== "retail"
       ? prisma.product.findMany({
           where: { ...STOREFRONT_PRODUCT_WHERE },
-          select: MERCHANT_PRODUCT_CARD_SELECT,
+          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
           take: 8,
         })

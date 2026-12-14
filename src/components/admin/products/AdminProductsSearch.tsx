@@ -29,6 +29,7 @@ export interface AdminProductRow {
   stock: number;
   retailPriceCents: number;
   wholesalePriceCents: number;
+  superWholesalePriceCents: number;
   thumbnail: { url: string; altText: string | null } | null;
   toggleAction: () => Promise<void>;
   removalMode: "archive" | "delete" | "blocked";
@@ -89,6 +90,7 @@ export function AdminProductsSearch({ products }: AdminProductsSearchProps) {
           <th className="px-4 py-3 text-start">العلامة</th>
           <th className="px-4 py-3 text-start">سعر التجزئة</th>
           <th className="px-4 py-3 text-start">سعر الجملة</th>
+          <th className="px-4 py-3 text-start">جملة الجملة</th>
           <th className="px-4 py-3 text-start">المخزون</th>
           <th className="px-4 py-3 text-start">الحالة</th>
           <th className="px-4 py-3 text-start"></th>
@@ -128,6 +130,7 @@ export function AdminProductsSearch({ products }: AdminProductsSearchProps) {
               </td>
               <td className="px-4 py-3 text-neutral-bg/70">{formatCurrencyFromCents(product.retailPriceCents)}</td>
               <td className="px-4 py-3 text-neutral-bg/70">{formatCurrencyFromCents(product.wholesalePriceCents)}</td>
+              <td className="px-4 py-3 text-neutral-bg/70">{formatCurrencyFromCents(product.superWholesalePriceCents)}</td>
               <td className="px-4 py-3 text-neutral-bg/70">{product.stock}</td>
               <td className="px-4 py-3">
                 <AdminStatusBadge isActive={product.isActive} />
@@ -151,7 +154,7 @@ export function AdminProductsSearch({ products }: AdminProductsSearchProps) {
           ))}
           {filtered.length === 0 && (
             <AdminEmptyRow
-              colSpan={10}
+              colSpan={11}
               message={products.length === 0 ? "لا توجد منتجات حتى الآن" : "لا توجد نتائج مطابقة للبحث"}
             />
           )}

@@ -108,8 +108,13 @@ const CART_PRODUCT_WHOLESALE_SELECT = {
   inventoryItems: { where: { location: { isDefault: true } }, select: { quantity: true, variantId: true, deviceColorVariantId: true } },
 } satisfies Prisma.ProductSelect;
 
+const CART_PRODUCT_SUPER_SELECT = {
+  ...CART_PRODUCT_WHOLESALE_SELECT, wholesalePriceCents: false, superWholesalePriceCents: true,
+} satisfies Prisma.ProductSelect;
+
 export type CartProductRetail = Prisma.ProductGetPayload<{ select: typeof CART_PRODUCT_RETAIL_SELECT }>;
-export type CartProductWholesale = Prisma.ProductGetPayload<{ select: typeof CART_PRODUCT_WHOLESALE_SELECT }>;
+export type CartProductWholesale = Prisma.ProductGetPayload<{ select: typeof CART_PRODUCT_WHOLESALE_SELECT }>
+  | Prisma.ProductGetPayload<{ select: typeof CART_PRODUCT_SUPER_SELECT }>;
 
 const CART_ITEM_COLOR_SELECT = { id: true, name: true, nameAr: true } satisfies Prisma.ColorSelect;
 
@@ -149,13 +154,14 @@ export interface CartWithItems<TProduct = CartProductRetail | CartProductWholesa
  * a retail customer's cart never fetches `wholesalePriceCents`, and no
  * cart query ever fetches `costCents`. */
 export async function getCurrentUserCart(user: SessionUser): Promise<CartWithItems | null> {
-  if (getPriceModeForUser(user) === "wholesale") {
+  const mode = getPriceModeForUser(user);
+  if (mode !== "retail") {
     return prisma.cart.findUnique({
       where: { userId: user.id },
       include: {
         items: {
           include: {
-            product: { select: CART_PRODUCT_WHOLESALE_SELECT },
+            product: { select: mode === "superWholesale" ? CART_PRODUCT_SUPER_SELECT : CART_PRODUCT_WHOLESALE_SELECT },
             color: { select: CART_ITEM_COLOR_SELECT },
             variant: { select: CART_ITEM_VARIANT_SELECT },
             deviceColorVariant: { select: CART_ITEM_DEVICE_COLOR_VARIANT_SELECT },

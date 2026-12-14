@@ -362,6 +362,7 @@ async function main() {
         supplierId: def.supplier ? suppliers[def.supplier]?.id : undefined,
         retailPriceCents: def.retailPriceCents,
         wholesalePriceCents: def.wholesalePriceCents,
+        superWholesalePriceCents: def.wholesalePriceCents > 200 ? def.wholesalePriceCents - 200 : def.wholesalePriceCents,
         costCents: def.costCents,
         isFeatured: def.isFeatured,
       },

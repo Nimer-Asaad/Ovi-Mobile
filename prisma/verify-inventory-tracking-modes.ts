@@ -88,7 +88,7 @@ async function createProduct(trackingMode: string = PRODUCT_INVENTORY_TRACKING_M
       name: `${runId}-product-${sequence}`,
       categoryId: category.id,
       retailPriceCents: 1000,
-      wholesalePriceCents: 800,
+      wholesalePriceCents: 800, superWholesalePriceCents: 600,
       isActive: true,
       inventoryTrackingMode: trackingMode,
     },

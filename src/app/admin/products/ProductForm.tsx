@@ -158,13 +158,14 @@ export function ProductForm({
             error={state.fieldErrors?.wholesalePriceCents}
           />
           <Input
-            name="costCents"
+            required
+            name="superWholesalePriceCents"
             type="number"
             step="0.01"
-            min="0"
-            label="سعر التكلفة (اختياري) (₪)"
-            defaultValue={centsToInput(product?.costCents)}
-            error={state.fieldErrors?.costCents}
+            min="0.01"
+            label="سعر جملة الجملة (₪)"
+            defaultValue={centsToInput(product?.superWholesalePriceCents)}
+            error={state.fieldErrors?.superWholesalePriceCents}
           />
         </div>
 

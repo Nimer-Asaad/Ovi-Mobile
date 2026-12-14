@@ -68,7 +68,7 @@ async function main() {
   const PRODUCTS = 40;
   const products: { id: string }[] = [];
   for (let i = 1; i <= PRODUCTS; i++) {
-    const product = await prisma.product.create({ data: { sku: `${runId}-P${String(i).padStart(2, "0")}`, name: `${runId}-P${i}`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true } });
+    const product = await prisma.product.create({ data: { sku: `${runId}-P${String(i).padStart(2, "0")}`, name: `${runId}-P${i}`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true } });
     products.push(product);
     await prisma.inventoryItem.create({ data: { productId: product.id, locationId: car.id, quantity: 500 } });
   }

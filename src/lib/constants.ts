@@ -310,6 +310,7 @@ export const ADMIN_NAV_ITEMS = [
   { label: "Sales & Payments Reports", labelAr: "تقارير المبيعات والدفعات", href: "/admin/reports" },
   { label: "Users", labelAr: "المستخدمون", href: "/admin/users" },
   { label: "Merchants", labelAr: "التجار", href: "/admin/merchants" },
+  { label: "Super Wholesale", labelAr: "جملة الجملة", href: "/admin/super-wholesale" },
   { label: "Sales Reps", labelAr: "المندوبون", href: "/admin/reps" },
   { label: "Car Stock Requests", labelAr: "طلبات السيارة", href: "/admin/rep-requests" },
   { label: "Accounts", labelAr: "الحسابات", href: "/admin/accounts" },

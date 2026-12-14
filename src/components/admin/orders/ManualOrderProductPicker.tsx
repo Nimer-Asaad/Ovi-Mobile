@@ -8,7 +8,7 @@ import type { ManualOrderProductOption } from "./ManualOrderForm";
 
 export interface ManualOrderProductPickerProps {
   products: ManualOrderProductOption[];
-  priceMode: "retail" | "wholesale";
+  priceMode: "retail" | "wholesale" | "superWholesale";
   /** `${productId}:${variantId ?? ""}:${deviceColorVariantId ?? ""}:${colorId ?? ""}` for every line already added. */
   addedLineKeys: Set<string>;
   onAdd: (product: ManualOrderProductOption, colorId: string | null, variantId?: string | null, deviceColorVariantId?: string | null) => void;
@@ -91,7 +91,7 @@ export function ManualOrderProductPicker({ products, priceMode, addedLineKeys, o
             ? comboIds.every((comboId) => addedLineKeys.has(lineKey(product.id, null, null, comboId)))
             : variantIds.every((variantId) => colorIds.every((colorId) => addedLineKeys.has(lineKey(product.id, colorId, variantId))));
           const outOfStock = !hasVariants && !hasDeviceCombos && product.stock <= 0;
-          const priceCents = priceMode === "wholesale" ? product.wholesalePriceCents : product.retailPriceCents;
+          const priceCents = priceMode === "superWholesale" ? product.superWholesalePriceCents : priceMode === "wholesale" ? product.wholesalePriceCents : product.retailPriceCents;
           const expanded = expandedProductId === product.id;
 
           const showVariantBrandStep = expanded && hasVariants && pendingVariantId === null && pendingVariantBrandId === null;

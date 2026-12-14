@@ -37,6 +37,70 @@ const hidden = { id: "p1", sku: "SKU1", name: "Product", nameAr: null, isActive:
 const visible = { ...hidden, id: "p2", isStorefrontVisible: true };
 const policy = load("src/lib/storefront-products.ts");
 const filters = load("src/lib/catalog-filters.ts");
+test("super wholesale is restricted to approved accounts and uses only its own price", async () => {
+  const catalog = load("src/lib/catalog-queries.ts", { "@/lib/prisma": {} });
+  const user = { role: "WHOLESALE_MERCHANT", merchantStatus: "APPROVED", isSuperWholesale: true };
+  assert.equal(catalog.getPriceModeForUser(user), "superWholesale");
+  assert.equal(catalog.getPriceModeForUser({ ...user, isSuperWholesale: false }), "wholesale");
+  for (const merchantStatus of ["SUSPENDED", "REJECTED", "PENDING"]) {
+    assert.equal(catalog.getPriceModeForUser({ ...user, merchantStatus }), "retail");
+  }
+  assert.equal(catalog.getPriceModeForUser({ ...user, role: "RETAIL_CUSTOMER" }), "retail");
+  const pricing = load("src/lib/storefront-pricing.ts", {
+    "@/lib/catalog-queries": catalog,
+    "next/headers": { cookies: async () => ({ get: () => ({ value: "2" }) }) },
+  });
+  assert.equal(await pricing.getStorefrontPriceMode({ role: "ADMIN" }), "superWholesale");
+  assert.equal(await pricing.getStorefrontPriceMode(null), "retail");
+  assert.equal(await pricing.getStorefrontPriceMode({ ...user, isSuperWholesale: false }), "wholesale");
+  for (const select of [catalog.SUPER_PRODUCT_CARD_SELECT, catalog.SUPER_PRODUCT_DETAIL_SELECT]) {
+    assert.equal(select.superWholesalePriceCents, true);
+    assert.ok(!select.wholesalePriceCents && !select.retailPriceCents && !select.costCents);
+  }
+  for (const select of [catalog.PUBLIC_PRODUCT_CARD_SELECT, catalog.PUBLIC_PRODUCT_DETAIL_SELECT,
+    catalog.MERCHANT_PRODUCT_CARD_SELECT, catalog.MERCHANT_PRODUCT_DETAIL_SELECT]) {
+    assert.ok(!select.superWholesalePriceCents);
+  }
+  const cart = load("src/lib/cart.ts", {
+    "@/lib/catalog-queries": catalog,
+    "@/lib/prisma": { prisma: { cart: { findUnique: async ({ include }) => {
+      const fields = include.items.include.product.select;
+      assert.ok(fields.superWholesalePriceCents && !fields.wholesalePriceCents && !fields.retailPriceCents);
+      return { items: [{ product: { superWholesalePriceCents: 625 }, quantity: 3 }] };
+    } } } },
+  });
+  assert.equal(cart.getCartTotalCents(await cart.getCurrentUserCart(user)), 1875);
+  const where = filters.buildProductWhere({ minPriceCents: 400 }, "superWholesalePriceCents");
+  assert.deepEqual(where.superWholesalePriceCents, { gte: 400 });
+});
+
+test("super wholesale actions reject non-admin and validate changed prices", async () => {
+  let admin = false;
+  const updates = [];
+  const actions = load("src/app/admin/super-wholesale/actions.ts", {
+    "@/lib/auth/guards": { requireRole: async (roles) => {
+      assert.deepEqual(roles, ["ADMIN"]);
+      if (!admin) throw Error("FORBIDDEN");
+    } },
+    "next/cache": { revalidatePath() {} },
+    "@/lib/prisma": { prisma: {
+      product: { update: (args) => updates.push(args) },
+      $transaction: async (batch) => batch,
+    } },
+  });
+  for (const fn of [actions.setTier, actions.createAccount, actions.savePrices]) {
+    await assert.rejects(fn({}, new FormData()), /FORBIDDEN/);
+  }
+  admin = true;
+  const form = new FormData();
+  form.set("before-p1", "600");
+  form.set("price-p1", "0");
+  assert.ok((await actions.savePrices({}, form)).error);
+  form.set("price-p1", "4.75");
+  assert.ok((await actions.savePrices({}, form)).success);
+  assert.deepEqual(updates[0].where, { id: "p1", superWholesalePriceCents: 600, wholesalePriceCents: { gte: 475 } });
+  assert.deepEqual(updates[0].data, { superWholesalePriceCents: 475 });
+});
 test("storefront prices follow account approval, with admin-only browsing preview", async () => {
   const catalog = load("src/lib/catalog-queries.ts", { "@/lib/prisma": {} });
   let preview = "1";

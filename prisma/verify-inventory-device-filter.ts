@@ -95,7 +95,7 @@ async function main() {
   async function makeProduct(name: string, categoryId: string, extra: Record<string, unknown> = {}) {
     seq += 1;
     return prisma.product.create({
-      data: { sku: `${runId}-${seq}`, name: `${runId}-${name}`, nameAr: `${runId}-${name}`, retailPriceCents: 1000, wholesalePriceCents: 800, isActive: true, categoryId, ...extra },
+      data: { sku: `${runId}-${seq}`, name: `${runId}-${name}`, nameAr: `${runId}-${name}`, retailPriceCents: 1000, wholesalePriceCents: 800, superWholesalePriceCents: 600, isActive: true, categoryId, ...extra },
     });
   }
   /** ONE aggregate balance per location (variantId null) — exactly how the real catalog stores stock. */
