@@ -28,7 +28,7 @@ export default async function WishlistPage() {
     <div className="flex min-h-screen flex-col">
       <Header />
       <CardCart>
-      <main className="flex-1">
+      <main className="customer-area flex-1">
         <section className="mx-auto max-w-6xl px-4 py-10">
           <PageHeader as="h1" title="المفضلة" subtitle="منتجاتك المحفوظة للعودة إليها بسهولة" />
           {products.length > 0 ? (

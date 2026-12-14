@@ -16,5 +16,5 @@ export const dynamic = "force-dynamic";
 export default async function MerchantLayout({ children }: { children: React.ReactNode }) {
   await requireRole([ROLES.WHOLESALE_MERCHANT]);
 
-  return <div className="min-h-screen bg-navy-deep">{children}</div>;
+  return <div className="customer-area min-h-screen bg-navy-deep">{children}</div>;
 }

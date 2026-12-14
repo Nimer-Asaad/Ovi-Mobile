@@ -14,10 +14,11 @@ export default function RegisterPage() {
   const [state, formAction, isPending] = useActionState(registerCustomer, initialState);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <Card className="w-full max-w-sm">
+    <div className="account-entry">
+      <Link href="/" dir="ltr" className="font-sans text-2xl font-bold text-white"><i className="text-4xl font-black text-cyan-300">Ovi</i> Mobile</Link>
+      <Card className="w-full max-w-md">
         <CardHeader className="flex-col items-start justify-center gap-1">
-          <CardTitle>إنشاء حساب عميل</CardTitle>
+          <CardTitle className="text-2xl font-extrabold">إنشاء حساب عميل</CardTitle>
           <p className="text-sm text-neutral-bg/60">سجّل للتسوق بالتجزئة</p>
         </CardHeader>
 
@@ -64,7 +65,7 @@ export default function RegisterPage() {
 
           <p className="mt-4 text-center text-sm text-neutral-bg/60">
             لديك حساب بالفعل؟{" "}
-            <Link href="/login" className="text-gold-champagne hover:underline">
+            <Link href="/login" className="font-bold text-cyan-800 hover:underline">
               تسجيل الدخول
             </Link>
           </p>

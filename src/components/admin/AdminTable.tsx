@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export function AdminTable({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-navy-soft">
+    <div className="data-grid max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full text-start text-sm">{children}</table>
     </div>
   );
@@ -10,7 +10,7 @@ export function AdminTable({ children }: { children: ReactNode }) {
 
 export function AdminTableHead({ children }: { children: ReactNode }) {
   return (
-    <thead className="bg-navy-soft/30 text-xs font-semibold uppercase tracking-wide text-neutral-bg/60">
+    <thead className="bg-slate-100 text-xs font-bold text-slate-700">
       <tr>{children}</tr>
     </thead>
   );

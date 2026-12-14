@@ -31,7 +31,7 @@ export default async function RepLayout({ children }: { children: React.ReactNod
         <RepSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <RepTopbar title="لوحة تحكم المندوب" />
-          <main className="flex-1 p-6 print:p-0">{children}</main>
+          <main className="workspace min-w-0 flex-1 p-3 sm:p-5 xl:p-7 print:p-0">{children}</main>
         </div>
       </div>
     </div>

@@ -59,3 +59,62 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media screen {
+  .overview, .account-entry {
+    background: radial-gradient(ellipse at 5% 0%, #116378, transparent 60%),
+      linear-gradient(120deg, #103349, #081827 85%);
+  }
+  .account-entry {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6rem;
+    padding: 2.5rem 1rem;
+  }
+  .account-entry > .shadow-card {
+    border-radius: 1.6rem;
+    box-shadow: 0 22px 64px #00132150;
+    padding: clamp(1.25rem, 4vw, 2rem);
+  }
+  .account-entry button[type=submit] { min-height: 3rem; }
+  .workspace, .customer-area {
+    background: linear-gradient(#e9f3f8, transparent 14rem), #f5f7fb;
+  }
+  main.customer-area { background: transparent; }
+  .workspace .shadow-card, .customer-area .shadow-card {
+    border-radius: 1.1rem;
+    box-shadow: 0 3px 14px #17355009;
+  }
+  .page-heading {
+    border-inline-start: 4px solid #0891b2;
+    padding-inline-start: 1rem;
+  }
+  .page-heading > div { min-width: 0; max-width: 100%; }
+  .stat-tile.shadow-card {
+    min-width: 0;
+    padding: 1rem;
+    border-top: 3px solid #b9e6ee;
+  }
+  .stat-tile > div:first-child { flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+  .stat-tile h3 { font-size: .875rem; color: #475569; }
+  .stat-tile > div:last-child span { font-weight: 800; font-size: clamp(1.1rem, 1.65vw, 1.5rem); overflow-wrap:anywhere; }
+  .data-grid { scrollbar-color: #90abbe #f1f5f9; }
+  .data-grid th { white-space: nowrap; background: #ebf2f7; }
+  .data-grid td { font-variant-numeric: tabular-nums; }
+  .data-grid td :is(button,a).inline-flex { white-space: nowrap; height: auto; min-height: 2.25rem; }
+  .data-grid tbody tr:hover { background: #f0fbfd; }
+  .workspace :is(select,textarea).border-navy-soft { border-color: #cbd5e1; background-color: white; }
+  .workspace :is(select,input,textarea):focus-visible { outline: 2px solid #0891b2; outline-offset: 1px; }
+  .workspace :is(form,fieldset) { min-width: 0; }
+  .workspace h2, .customer-area h1 { font-weight: 800; }
+  .customer-area h1 { font-size: 1.5rem; }
+  @media (max-width: 640px) {
+    :is(.workspace,.customer-area) .shadow-card.p-6 { padding: 1rem; }
+    .workspace .page-heading { align-items: flex-start; }
+    .data-grid :is(th,td) { padding-inline: .7rem; }
+    .workspace .stat-tile.shadow-card { padding: .75rem; }
+  }
+}

@@ -28,7 +28,7 @@ export default async function CartPage() {
     return (
       <div className="flex min-h-screen flex-col">
         <Header />
-        <main className="mx-auto max-w-lg px-4 py-24">
+        <main className="customer-area mx-auto max-w-lg px-4 py-24">
           <EmptyState
             as="h1"
             icon={<ProductImagePlaceholder className="h-32 w-32 rounded-card" />}
@@ -51,9 +51,9 @@ export default async function CartPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10">
+      <main className="customer-area mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-neutral-bg">سلة المشتريات</h1>
+        <h1 className="text-2xl font-extrabold text-chrome">سلة المشتريات</h1>
         <form action={clearCart}>
           <Button type="submit" variant="outline" size="sm">
             إفراغ السلة
@@ -61,7 +61,7 @@ export default async function CartPage() {
         </form>
       </div>
 
-      <div className="flex flex-col divide-y divide-navy-soft rounded-card border border-navy-soft bg-navy-surface">
+      <div className="flex flex-col divide-y divide-navy-soft rounded-2xl shadow-sm border border-navy-soft bg-navy-surface">
         {items.map((item) => {
           const unitPriceCents = readCatalogPriceCents(item.product);
           const isWholesale = isWholesalePriced(item.product);
@@ -70,7 +70,7 @@ export default async function CartPage() {
 
           return (
             <div key={item.id} className="flex flex-wrap items-center gap-4 p-4">
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-card bg-navy-soft">
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-card bg-navy-soft">
                 {thumbnail ? (
                   // eslint-disable-next-line @next/next/no-img-element -- arbitrary admin-entered external URLs
                   <img
@@ -87,7 +87,7 @@ export default async function CartPage() {
               <div className="min-w-[10rem] flex-1">
                 <Link
                   href={`/products/${encodeURIComponent(item.product.sku)}`}
-                  className="font-medium text-neutral-bg hover:text-gold-champagne"
+                  className="font-medium text-neutral-bg hover:text-cyan-800"
                 >
                   {item.product.nameAr ?? item.product.name}
                 </Link>
@@ -103,7 +103,7 @@ export default async function CartPage() {
                   )}
                 </p>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="text-sm text-gold-champagne">{formatCurrencyFromCents(unitPriceCents)}</span>
+                  <span className="text-sm text-cyan-800">{formatCurrencyFromCents(unitPriceCents)}</span>
                   <Badge variant={isWholesale ? "gold" : "neutral"}>{"superWholesalePriceCents" in item.product ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
                 </div>
               </div>
@@ -128,12 +128,11 @@ export default async function CartPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>الإجمالي</CardTitle>
-          <span className="text-xl font-semibold text-gold-champagne">{formatCurrencyFromCents(totalCents)}</span>
+          <CardTitle>الإجمالي · {items.reduce((total, item) => total + item.quantity, 0)} قطعة</CardTitle>
+          <span className="text-xl font-semibold text-cyan-800">{formatCurrencyFromCents(totalCents)}</span>
         </CardHeader>
         <CardContent>
-          <Link href="/checkout">
-            <Button className="w-full sm:w-auto">إتمام الطلب</Button>
+          <Link href="/checkout" className="block rounded-xl bg-chrome py-3 text-center font-bold text-white hover:bg-cyan-800">إتمام الطلب ←
           </Link>
         </CardContent>
       </Card>

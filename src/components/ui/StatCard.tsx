@@ -11,10 +11,10 @@ export interface StatCardProps {
  * dashboards — label + value, with an optional status badge. */
 export function StatCard({ label, value, badge }: StatCardProps) {
   return (
-    <Card>
+    <Card className="stat-tile">
       <CardHeader>
         <CardTitle>{label}</CardTitle>
-        {badge && <Badge variant={badge.variant}>{badge.text}</Badge>}
+        {badge && badge.text !== "مباشر" && <Badge variant={badge.variant}>{badge.text}</Badge>}
       </CardHeader>
       <CardContent>
         <span className="text-2xl font-semibold text-neutral-bg">{value}</span>

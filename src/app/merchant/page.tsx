@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { requireApprovedMerchant } from "@/lib/auth/guards";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { StatCard } from "@/components/ui/StatCard";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { formatCurrencyFromCents } from "@/lib/utils";
@@ -39,15 +38,15 @@ export default async function MerchantDashboardPage() {
         <LogoutButton />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>حالة الحساب</CardTitle>
-          <Badge variant="success">معتمد</Badge>
-        </CardHeader>
-        <CardContent>
-          حسابك معتمد ويمكنك الشراء بأسعار {user.isSuperWholesale ? "جملة الجملة" : "الجملة"} وتصفح سجل طلباتك.
-        </CardContent>
-      </Card>
+      <section className="overview flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 text-white">
+        <div><p className="mb-2 text-sm text-cyan-200">حساب تاجر معتمد</p>
+          <h2 className="text-2xl font-bold">أسعار {user.isSuperWholesale ? "جملة الجملة" : "الجملة"}</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton href="/products">تصفّح المنتجات</LinkButton>
+          <LinkButton href="/merchant/orders" variant="secondary">طلباتي</LinkButton>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StatCard label="إجمالي الطلبات" value={String(totalOrders)} />
@@ -64,7 +63,7 @@ export default async function MerchantDashboardPage() {
           ) : (
             <div className="flex flex-col divide-y divide-navy-soft">
               {recentOrders.map((order) => (
-                <div key={order.orderNumber} className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
+                <div key={order.orderNumber} className="flex flex-wrap items-center justify-between gap-2 py-4 first:pt-0 last:pb-0">
                   <div>
                     <p className="text-sm text-neutral-bg">{order.orderNumber}</p>
                     <p className="text-xs text-neutral-bg/50">
@@ -86,14 +85,7 @@ export default async function MerchantDashboardPage() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap gap-3">
-        <Link href="/merchant/orders">
-          <Button>طلباتي</Button>
-        </Link>
-        <Link href="/products">
-          <Button variant="outline">تصفح المنتجات</Button>
-        </Link>
-      </div>
+
     </div>
   );
 }

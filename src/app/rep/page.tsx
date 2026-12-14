@@ -82,7 +82,7 @@ export default async function RepDashboardPage() {
 
       <section className="flex flex-col gap-4">
         <SectionHeader title="المبيعات" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard label="مبيعات اليوم" value={String(todaySalesCount)} />
           <StatCard label="إجمالي مبيعات اليوم" value={formatCurrencyFromCents(todaySalesAgg._sum.totalCents ?? 0)} />
           <StatCard label="عدد مبيعات الشهر الحالي" value={String(monthTotals.salesCount)} />
@@ -95,7 +95,7 @@ export default async function RepDashboardPage() {
 
         <RepCarHero subtitle="هذه سيارتك — كل ما تم تحميله لك من المستودع الرئيسي تجده هنا" />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard label="إجمالي الوحدات المخصصة" value={String(stats.totalUnits)} />
           <StatCard label="عدد المنتجات المختلفة" value={String(stats.distinctProducts)} />
           <StatCard

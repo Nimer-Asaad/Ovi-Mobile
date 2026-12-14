@@ -42,7 +42,7 @@ export default async function OrdersPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10">
+      <main className="customer-area mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10">
         <PageHeader as="h1" title="طلباتي" subtitle="سجل جميع طلباتك السابقة والحالية" />
 
         {orders.length === 0 ? (
@@ -83,7 +83,7 @@ export default async function OrdersPage() {
                   </CardHeader>
                   <CardContent className="flex items-center justify-between">
                     <span className="text-sm text-neutral-bg/60">الإجمالي</span>
-                    <span className="text-lg font-semibold text-gold-champagne">
+                    <span className="text-lg font-semibold text-cyan-800">
                       {formatCurrencyFromCents(order.totalCents)}
                     </span>
                   </CardContent>

@@ -88,10 +88,10 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
+      <main className="customer-area mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
         <div className="animate-fade-in flex flex-wrap items-start justify-between gap-4 rounded-card border border-navy-soft bg-navy-surface p-6 shadow-card">
           <div>
-            <h1 className="text-xl font-semibold text-neutral-bg">طلب {order.orderNumber}</h1>
+            <h1 className="text-2xl font-extrabold text-chrome">طلب {order.orderNumber}</h1>
             <p className="mt-1 text-sm text-neutral-bg/60">
               {new Date(order.createdAt).toLocaleDateString("ar")}
             </p>
@@ -106,7 +106,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                 {getPaymentStatusLabel(order.paymentStatus)}
               </Badge>
             </div>
-            <span className="text-lg font-semibold text-gold-champagne">
+            <span className="text-lg font-semibold text-cyan-800">
               {formatCurrencyFromCents(order.totalCents)}
             </span>
           </div>

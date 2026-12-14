@@ -30,8 +30,8 @@ export default async function CheckoutPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10">
-      <h1 className="text-xl font-semibold text-neutral-bg">إتمام الطلب</h1>
+      <main className="customer-area mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10">
+      <h1 className="text-2xl font-extrabold text-chrome">إتمام الطلب</h1>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
@@ -45,7 +45,7 @@ export default async function CheckoutPage() {
           </Card>
         </div>
 
-        <Card className="h-fit">
+        <Card className="h-fit border-t-4 border-t-cyan-600">
           <CardHeader>
             <CardTitle>ملخص الطلب</CardTitle>
           </CardHeader>
@@ -54,7 +54,7 @@ export default async function CheckoutPage() {
               {cart.items.map((item) => {
                 const unitPriceCents = readCatalogPriceCents(item.product);
                 return (
-                  <div key={item.id} className="flex items-center justify-between text-sm">
+                  <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
                     <span className="text-neutral-bg/80">
                       {item.product.nameAr ?? item.product.name}
                       {item.color && <span> — {item.color.nameAr ?? item.color.name}</span>}
@@ -76,7 +76,7 @@ export default async function CheckoutPage() {
 
               <div className="mt-2 flex items-center justify-between border-t border-navy-soft pt-3">
                 <span className="font-semibold text-neutral-bg">الإجمالي</span>
-                <span className="text-lg font-semibold text-gold-champagne">
+                <span className="text-lg font-semibold text-cyan-800">
                   {formatCurrencyFromCents(totalCents)}
                 </span>
               </div>

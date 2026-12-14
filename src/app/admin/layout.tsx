@@ -37,7 +37,7 @@ export default async function AdminLayout({
       <AdminSidebar role={user.role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminTopbar title={user.role === ROLES.ADMIN_ASSISTANT ? "لوحة مساعد الأدمن" : "لوحة تحكم المدير"} role={user.role} />
-        <main className="flex-1 p-6 print:p-0">{children}</main>
+        <main className="workspace min-w-0 flex-1 p-3 sm:p-5 xl:p-7 print:p-0">{children}</main>
       </div>
     </div>
   );

@@ -12,11 +12,11 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, message, action, icon, as: Title = "h3" }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-card border border-navy-soft bg-navy-surface px-4 py-16 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
       {icon}
       <div>
         <Title className="text-lg font-semibold text-neutral-bg">{title}</Title>
-        {message && <p className="mt-2 text-sm text-neutral-bg/60">{message}</p>}
+        {message && <p className="mt-2 text-sm text-slate-600">{message}</p>}
       </div>
       {action}
     </div>

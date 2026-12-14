@@ -25,11 +25,11 @@ const SOCIAL_INITIALS = ["f", "in", "ig"] as const;
  * doesn't exist yet. */
 export function Footer() {
   return (
-    <footer className="border-t border-chrome-border bg-chrome text-white/70">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="border-t-4 border-cyan-500 bg-chrome text-white/70">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-7 px-5 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-3">
-          <span className="text-lg font-semibold tracking-wide text-gold-champagne">Ovi Mobile</span>
-          <p className="text-sm text-white/50">
+          <span className="font-sans text-xl font-extrabold text-cyan-300">Ovi Mobile</span>
+          <p className="text-sm text-slate-300">
             إكسسوارات موبايل مميزة — بيع بالتجزئة والجملة لكل فلسطين. شواحن، كابلات، سماعات، وكفرات أصلية.
           </p>
           <div className="mt-1 flex items-center gap-2">
@@ -74,7 +74,7 @@ export function Footer() {
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-white">تواصل معنا</h3>
-          <ul className="flex flex-col gap-2 text-sm text-white/50">
+          <ul className="flex flex-col gap-2 text-sm text-slate-300">
             {CONTACT_ITEMS.map((item) => (
               <li key={item.label} className="flex items-center gap-1.5">
                 <span className="text-white/40">{item.label}:</span>

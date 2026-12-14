@@ -38,10 +38,11 @@ export default function LoginPage() {
   const [state, formAction, isPending] = useActionState(login, initialState);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <Card className="w-full max-w-sm">
+    <div className="account-entry">
+      <Link href="/" dir="ltr" className="font-sans text-2xl font-bold text-white"><i className="text-4xl font-black text-cyan-300">Ovi</i> Mobile</Link>
+      <Card className="w-full max-w-md">
         <CardHeader className="flex-col items-start justify-center gap-1">
-          <CardTitle>تسجيل الدخول</CardTitle>
+          <CardTitle className="text-2xl font-extrabold">تسجيل الدخول</CardTitle>
           <p className="text-sm text-neutral-bg/60">أدخل بياناتك للوصول إلى حسابك</p>
         </CardHeader>
 
@@ -90,11 +91,11 @@ export default function LoginPage() {
 
           <p className="mt-4 text-center text-sm text-neutral-bg/60">
             ليس لديك حساب؟{" "}
-            <Link href="/register" className="text-gold-champagne hover:underline">
+            <Link href="/register" className="font-bold text-cyan-800 hover:underline">
               سجّل كعميل
             </Link>{" "}
             ·{" "}
-            <Link href="/register/merchant" className="text-gold-champagne hover:underline">
+            <Link href="/register/merchant" className="font-bold text-cyan-800 hover:underline">
               سجّل كتاجر جملة
             </Link>
           </p>

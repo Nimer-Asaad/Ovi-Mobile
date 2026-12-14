@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useMemo, useState, type ChangeEvent } from "react";
+import { useActionState, useEffect, useRef, useMemo, useState, type ChangeEvent } from "react";
 import { assignStockToRep, type RepStockTransferState } from "./actions";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
-import { ProductThumb, ProductQuickPicker, type PickableProduct } from "@/components/reps/ProductQuickPicker";
+import { ProductThumb, type PickableProduct } from "@/components/reps/ProductQuickPicker";
 import { REP_LOAD_TYPES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { RepTraderContact } from "@/lib/rep-merchants";
@@ -115,56 +115,15 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
     setSelectedMerchantId(trader.id);
   }
 
-  const excludeIds = useMemo(() => {
-    const usedKeys = new Set(lines.map((line) => lineKey(line.productId, line.variantId, line.deviceColorVariantId)));
-    const ids = new Set<string>();
-    for (const product of products) {
-      if (product.deviceColorVariantOptions?.length) {
-        const allUsed = product.deviceColorVariantOptions.every((combo) => usedKeys.has(lineKey(product.id, null, combo.id)));
-        if (allUsed) ids.add(product.id);
-        continue;
-      }
-      const variantIds: (string | null)[] = product.variantOptions?.length ? product.variantOptions.map((variant) => variant.id) : [null];
-      const allUsed = variantIds.every((variantId) => usedKeys.has(lineKey(product.id, variantId, null)));
-      if (allUsed) ids.add(product.id);
-    }
-    return ids;
-  }, [lines, products]);
-
-  function handleAddProduct(product: AssignStockProductOption, _colorId: string | null, variantId: string | null, deviceColorVariantId: string | null) {
-    const variant = product.variantOptions?.find((option) => option.id === variantId) ?? null;
-    const combo = product.deviceColorVariantOptions?.find((option) => option.id === deviceColorVariantId) ?? null;
-    const key = lineKey(product.id, variantId, deviceColorVariantId);
-
-    setLines((prev) => {
-      // The picker's detail modal never disables an option just because
-      // it's already in this list (only out-of-stock options are disabled),
-      // so re-picking the exact same product+variant+combo is always
-      // possible — merge into the existing line instead of adding a second
-      // one with the same exact target, which the server would otherwise
-      // have to reject outright.
-      const alreadyExists = prev.some((line) => lineKey(line.productId, line.variantId, line.deviceColorVariantId) === key);
-      if (alreadyExists) {
-        return prev.map((line) => (lineKey(line.productId, line.variantId, line.deviceColorVariantId) === key ? { ...line, quantity: line.quantity + 1 } : line));
-      }
-      return [
-        ...prev,
-        {
-          productId: product.id,
-          variantId,
-          deviceColorVariantId,
-          label: product.nameAr ?? product.name,
-          optionLabel: variant?.label ?? (combo ? `${combo.brandLabel} / ${combo.modelLabel} / ${combo.colorLabel}` : null),
-          sku: product.sku,
-          quantity: 1,
-          maxStock: variant ? (variant.stock ?? 0) : combo ? (combo.stock ?? 0) : product.warehouseStock,
-          thumbnailUrl: product.thumbnailUrl,
-          thumbnailAlt: product.thumbnailAlt,
-        },
-      ];
-    });
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<AssignStockProductOption | null>(null);
+  const matches = products.filter(p => search.trim() && [p.name, p.nameAr, p.sku].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const groups = new Map<string, TransferLine[]>();
+  for (const line of lines) {
+    const group = groups.get(line.productId) ?? [];
+    group.push(line);
+    groups.set(line.productId, group);
   }
-
   function handleRemoveLine(productId: string, variantId: string | null, deviceColorVariantId: string | null) {
     setLines((prev) => prev.filter((line) => lineKey(line.productId, line.variantId, line.deviceColorVariantId) !== lineKey(productId, variantId, deviceColorVariantId)));
   }
@@ -173,7 +132,7 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
     const quantity = Math.max(1, Math.floor(Number(value) || 1));
     setLines((prev) =>
       prev.map((line) =>
-        lineKey(line.productId, line.variantId, line.deviceColorVariantId) === lineKey(productId, variantId, deviceColorVariantId) ? { ...line, quantity } : line,
+        lineKey(line.productId, line.variantId, line.deviceColorVariantId) === lineKey(productId, variantId, deviceColorVariantId) ? { ...line, quantity: Math.min(line.maxStock, quantity) } : line,
       ),
     );
   }
@@ -192,7 +151,7 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
   );
 
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-4">
+    <form action={formAction} className="flex w-full max-w-4xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <input type="hidden" name="items" value={itemsJson} />
       <input type="hidden" name="loadType" value={loadType} />
       {isCustomerOrder && <input type="hidden" name="customerName" value={customerName} />}
@@ -271,15 +230,40 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
         </div>
       )}
 
-      <ProductQuickPicker products={products} excludeIds={excludeIds} onPick={handleAddProduct} placeholder="ابحث عن منتج لتخصيصه..." />
-
-      {lines.length > 0 && (
-        <div className="flex flex-col divide-y divide-navy-soft rounded-card border border-navy-soft bg-navy-deep px-3">
-          {lines.map((line) => (
+      <div>
+        <Input label="إضافة صنف" placeholder="ابحث باسم المنتج أو رمزه…" value={search} onChange={e => setSearch(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }} />
+        {search.trim() && <div className="mt-2 max-h-64 divide-y overflow-y-auto rounded-xl border">
+          {!matches.length && <p className="p-3 text-sm">لا توجد نتائج</p>}
+          {matches.map(p => <button key={p.id} type="button" onClick={() => setEditing(p)}
+            className="flex w-full items-center gap-3 p-3 text-start text-sm hover:bg-cyan-50">
+            <ProductThumb product={p} className="h-10 w-10" />
+            <span>{p.nameAr || p.name}<small className="block text-slate-500">{p.sku}</small></span>
+            <span className="ms-auto font-bold text-cyan-800">{groups.has(p.id) ? "تعديل" : "+ إضافة"}</span>
+          </button>)}
+        </div>}
+      </div>
+      {editing && <LoadPicker product={editing} existing={groups.get(editing.id) ?? []} close={() => setEditing(null)}
+        apply={rows => {
+          setLines(prev => [...prev.filter(l => l.productId !== editing.id), ...rows]);
+          setSearch("");
+          setEditing(null);
+        }} />}
+      {lines.length > 0 && <div className="space-y-3">
+        <div className="flex justify-between rounded-xl bg-chrome p-4 font-bold text-white" aria-live="polite">
+          <span>المنتجات ({groups.size})</span><span>إجمالي الحمولة {sum(lines)} قطعة</span>
+        </div>
+        {Array.from(groups, ([id, rows]) => <div key={id} className="divide-y rounded-xl border px-3">
+          <div className="flex flex-wrap items-center gap-2 py-3 text-sm font-bold">
+            <span>{rows[0]?.label} · {rows[0]?.sku}</span>
+            <span className="text-cyan-800">المجموع {sum(rows)} قطعة</span>
+            <button type="button" className="ms-auto rounded-lg bg-cyan-50 p-2 text-cyan-900" onClick={() => setEditing(products.find(p => p.id === id) ?? null)}>+ تعديل الأصناف</button>
+          </div>
+          {rows.map((line) => (
             <div key={lineKey(line.productId, line.variantId, line.deviceColorVariantId)} className="flex flex-wrap items-center gap-3 py-3 first:pt-3 last:pb-3">
               <ProductThumb product={{ ...line, name: line.label }} className="h-10 w-10" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-neutral-bg">
+              <div className="min-w-[8rem] flex-1">
+                <p className="text-sm text-neutral-bg">
                   {line.label}
                   {line.optionLabel && <span> — {line.optionLabel}</span>}
                 </p>
@@ -300,8 +284,8 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
               </Button>
             </div>
           ))}
-        </div>
-      )}
+        </div>)}
+      </div>}
 
       <Textarea name="notes" label="ملاحظات / السبب (اختياري)" rows={3} />
 
@@ -320,4 +304,79 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
       </Button>
     </form>
   );
+}
+
+function sum(rows: TransferLine[]) {
+  return rows.reduce((total, row) => total + row.quantity, 0);
+}
+
+function LoadPicker({ product, existing, apply, close }: {
+  product: AssignStockProductOption;
+  existing: TransferLine[];
+  apply: (rows: TransferLine[]) => void;
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { node.close(); document.body.style.overflow = old; };
+  }, []);
+  const [rows, setRows] = useState(() => {
+    function row(variantId: string | null, deviceColorVariantId: string | null, optionLabel: string | null, stock = 0): TransferLine {
+      return {
+        productId: product.id, label: product.nameAr || product.name, sku: product.sku,
+        thumbnailUrl: product.thumbnailUrl, thumbnailAlt: product.thumbnailAlt,
+        variantId, deviceColorVariantId, optionLabel, maxStock: Math.max(0, stock),
+        quantity: existing.find(l => l.variantId === variantId && l.deviceColorVariantId === deviceColorVariantId)?.quantity ?? 0,
+      };
+    }
+    if (product.deviceColorVariantOptions?.length) return product.deviceColorVariantOptions.map(c =>
+      row(null, c.id, [c.brandLabel, c.modelLabel, c.colorLabel].join(" / "), c.stock));
+    if (product.variantOptions?.length) return product.variantOptions.map(v => row(v.id, null, v.label, v.stock));
+    return [row(null, null, null, product.warehouseStock)];
+  });
+  const normalize = (s: string) => s.toLowerCase().replace(/[\s/-]/g, "");
+  const filtered = rows.filter(r => normalize(r.optionLabel || r.label).includes(normalize(query)));
+  const selected = rows.filter(r => r.quantity > 0);
+  function setQty(row: TransferLine, n: number) {
+    setRows(prev => prev.map(r => r === row ? { ...r, quantity: Math.max(0, Math.min(Math.floor(n) || 0, r.maxStock)) } : r));
+  }
+  return <dialog ref={dialog} aria-label="اختيار أصناف التحميل" onCancel={close}
+    onKeyDown={e => { if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault(); }}
+    className="m-auto open:flex max-h-[90dvh] w-[min(96vw,570px)] max-w-none flex-col overflow-hidden rounded-3xl bg-white p-0 text-chrome shadow-2xl backdrop:bg-chrome/65">
+    <div className="space-y-3 border-b p-4">
+      <div className="flex items-center gap-3">
+        <ProductThumb product={product} className="h-14 w-14" />
+        <div className="font-bold">{product.nameAr || product.name}<small className="block text-slate-500">{product.sku}</small></div>
+        <button type="button" aria-label="إغلاق" onClick={close} className="ms-auto h-10 w-10 rounded-full bg-slate-100 text-xl">×</button>
+      </div>
+      {rows[0]?.optionLabel && <Input type="search" aria-label="بحث في الأصناف" placeholder="ابحث بالماركة أو الموديل أو اللون…" value={query} onChange={e => setQuery(e.target.value)} />}
+    </div>
+    <div className="min-h-0 divide-y overflow-y-auto overscroll-contain">
+      {!filtered.length && <p className="p-5 text-center">لا توجد نتائج مطابقة</p>}
+      {filtered.map(r => {
+        const name = r.optionLabel || r.label;
+        return <div key={lineKey(product.id, r.variantId, r.deviceColorVariantId)} className={cn("flex items-center justify-between gap-2 px-3 py-3", r.quantity > 0 && "bg-cyan-50")}>
+          <div className="text-sm font-semibold"><bdi>{name}</bdi><p className="text-xs text-slate-600">المتوفر {r.maxStock}</p></div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" className="h-10 w-10 rounded-xl border bg-white text-xl disabled:opacity-30" aria-label={"إنقاص " + name} disabled={!r.quantity} onClick={() => setQty(r, r.quantity - 1)}>−</button>
+            <input type="number" inputMode="numeric" min={0} max={r.maxStock} disabled={!r.maxStock} aria-label={"كمية " + name}
+              className="h-10 w-14 rounded-lg border text-center font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+              value={r.quantity} onFocus={e => e.target.select()} onChange={e => setQty(r, Number(e.target.value))}/>
+            <button type="button" className="h-10 w-10 rounded-xl bg-chrome text-xl text-white disabled:opacity-30" aria-label={"زيادة " + name} disabled={r.quantity >= r.maxStock} onClick={() => setQty(r, r.quantity + 1)}>+</button>
+          </div>
+        </div>;
+      })}
+    </div>
+    <div className="space-y-3 border-t p-4">
+      <p aria-live="polite" className="flex justify-between text-sm font-bold"><span>الأصناف المحددة ({selected.length})</span><span>المجموع {sum(rows)} قطعة</span></p>
+      <Button type="button" className="w-full" disabled={(!existing.length && !selected.length) || rows.some(r => r.quantity > r.maxStock)} onClick={() => apply(selected)}>
+        {existing.length && !selected.length ? "إزالة المنتج من الحمولة" : "تم"}
+      </Button>
+    </div>
+  </dialog>;
 }

@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import Link from "next/link";
 import { StatCard } from "@/components/ui/StatCard";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { DashboardSection } from "@/components/ui/DashboardSection";
 import { ChartCard } from "@/components/admin/dashboard/ChartCard";
 import { DashboardLineChart } from "@/components/admin/dashboard/DashboardLineChart";
@@ -98,17 +97,17 @@ export default async function AdminDashboardPage() {
     getRepSalesByRep(8),
   ]);
 
-  const summaryStats: DashboardStat[] = [
-    { label: "إجمالي المنتجات", value: String(totalProducts), badge: { text: "مباشر", variant: "gold" } },
-    { label: "إجمالي الطلبات", value: String(totalOrders), badge: { text: "مباشر", variant: "gold" } },
+  const summaryStats: (DashboardStat & { href: string })[] = [
+    { href: "/admin/products", label: "إجمالي المنتجات", value: String(totalProducts), badge: { text: "مباشر", variant: "gold" } },
+    { href: "/admin/orders", label: "إجمالي الطلبات", value: String(totalOrders), badge: { text: "مباشر", variant: "gold" } },
     {
-      label: "طلبات قيد الانتظار",
+      href: "/admin/orders", label: "طلبات قيد الانتظار",
       value: String(pendingOrders),
       badge: pendingOrders > 0 ? { text: "تنبيه", variant: "warning" } : { text: "لا يوجد", variant: "neutral" },
     },
-    { label: "إجمالي وحدات المخزون", value: String(inventoryStats.totalStockUnits), badge: { text: "مباشر", variant: "gold" } },
-    { label: "إجمالي التجار", value: String(totalMerchants), badge: { text: "مباشر", variant: "neutral" } },
-    { label: "إجمالي المندوبين", value: String(repFleetStats.totalReps), badge: { text: "مباشر", variant: "neutral" } },
+    { href: "/admin/inventory", label: "إجمالي وحدات المخزون", value: String(inventoryStats.totalStockUnits), badge: { text: "مباشر", variant: "gold" } },
+    { href: "/admin/merchants", label: "إجمالي التجار", value: String(totalMerchants), badge: { text: "مباشر", variant: "neutral" } },
+    { href: "/admin/reps", label: "إجمالي المندوبين", value: String(repFleetStats.totalReps), badge: { text: "مباشر", variant: "neutral" } },
   ];
 
   const catalogStats: DashboardStat[] = [
@@ -194,46 +193,53 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        as="h1"
-        title="نظرة عامة"
-        subtitle="ملخص مباشر لأداء المتجر — الكتالوج، المخزون، الطلبات، التجار والمندوبون"
-      />
-
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <section className="overview flex flex-wrap items-center justify-between gap-5 rounded-3xl p-5 text-white sm:p-7">
+        <div>
+          <p className="mb-2 text-sm font-bold text-cyan-200">نظرة عامة</p>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">أداء المتجر</h1>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold">
+            <Link className="rounded-xl bg-cyan-300 px-4 py-2.5 text-chrome hover:bg-cyan-200" href="/admin/orders/new">+ بيع جديد</Link>
+            <Link className="rounded-xl border border-white/40 px-4 py-2.5 hover:bg-white/10" href="/admin/products/new">+ إضافة منتج</Link>
+            <Link className="rounded-xl border border-white/40 px-4 py-2.5 hover:bg-white/10" href="/admin/reps">سيارات المندوبين</Link>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-6 rounded-2xl bg-white/10 p-4 text-sm sm:gap-10 sm:p-5">
+          <div>طلبات اليوم<strong className="mt-2 block text-2xl">{todayOrders}</strong></div>
+          <div>إجمالي المبيعات المسلّمة<strong className="mt-2 block text-2xl">{formatCurrencyFromCents(deliveredSales._sum.totalCents ?? 0)}</strong></div>
+        </div>
+      </section>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         {summaryStats.map((stat) => (
-          <StatCard key={stat.label} label={stat.label} value={stat.value} badge={stat.badge} />
+          <Link key={stat.label} href={stat.href}
+            className="group flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-cyan-500 hover:shadow-md">
+            <span className="text-sm font-bold text-slate-600">{stat.label}</span>
+            <div className="flex items-center justify-between gap-1">
+              <strong className={stat.badge.variant === "warning" ? "text-2xl text-amber-700" : "text-2xl text-chrome"}>{Number(stat.value).toLocaleString("en-US")}</strong>
+              <span aria-hidden className="rounded-full bg-cyan-50 px-2 text-cyan-800 group-hover:bg-cyan-200">↖</span>
+            </div>
+          </Link>
         ))}
       </div>
 
-      <DashboardSection title="نظرة عامة على الكتالوج" subtitle="إحصائيات مباشرة من كتالوج المنتجات">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {catalogStats.map((stat) => (
-            <StatCard key={stat.label} label={stat.label} value={stat.value} badge={stat.badge} />
-          ))}
-        </div>
-      </DashboardSection>
-
       <DashboardSection title="تحليلات المبيعات والطلبات" subtitle="اتجاه الطلبات والمبيعات خلال آخر 7 أيام">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <ChartCard title="الطلبات خلال آخر 7 أيام" isEmpty={isTrendEmpty} emptyMessage="لا توجد طلبات في آخر 7 أيام">
             <DashboardLineChart data={ordersSalesTrend} xKey="label" yKey="orders" color="#18B7D3" />
           </ChartCard>
           <ChartCard title="المبيعات خلال آخر 7 أيام" isEmpty={isSalesTrendEmpty} emptyMessage="لا توجد مبيعات في آخر 7 أيام">
             <DashboardBarChart data={ordersSalesTrend} xKey="label" yKey="salesCents" color="#0F96AE" valueFormat="currency" />
           </ChartCard>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <ChartCard title="الطلبات حسب الحالة" isEmpty={isOrdersByStatusEmpty} emptyMessage="لا توجد طلبات بعد">
             <DashboardDonutChart data={ordersByStatus} />
           </ChartCard>
-          <StatCard label="طلبات اليوم" value={String(todayOrders)} badge={{ text: "مباشر", variant: "gold" }} />
-          <StatCard
-            label="إجمالي المبيعات (المسلّمة)"
-            value={formatCurrencyFromCents(deliveredSales._sum.totalCents ?? 0)}
-            badge={{ text: "مسلّم فقط", variant: "success" }}
-          />
+        </div>
+      </DashboardSection>
+
+      <DashboardSection title="نظرة عامة على الكتالوج" subtitle="إحصائيات مباشرة من كتالوج المنتجات">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          {catalogStats.map((stat) => (
+            <StatCard key={stat.label} label={stat.label} value={stat.value} badge={stat.badge} />
+          ))}
         </div>
       </DashboardSection>
 
@@ -286,15 +292,7 @@ export default async function AdminDashboardPage() {
         </div>
       </DashboardSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>خارطة الطريق</CardTitle>
-        </CardHeader>
-        <CardContent>
-          الأساس، المصادقة، إدارة الكتالوج، سلة التسوق، وإدارة الطلبات من لوحة التحكم مكتملة الآن.
-          الدفع الإلكتروني، الفواتير، والمخزون المتقدم ستُضاف في المراحل التالية.
-        </CardContent>
-      </Card>
+
     </div>
   );
 }
