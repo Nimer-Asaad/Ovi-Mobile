@@ -430,3 +430,28 @@ test("cart add and quantity update reject hidden products before writes", async 
   assert.ok((await actions.addToCart(hidden.id, null, null, null, {}, new FormData())).error);
   assert.ok((await actions.updateCartItemQuantity("item", {}, new FormData())).error);
 });
+
+test("quick view filters hidden products and returns only the viewer's price", async () => {
+  const catalog = load("src/lib/catalog-queries.ts", { "@/lib/prisma": {} });
+  for (const [mode, expected] of [["retail", 100], ["wholesale", 80], ["superWholesale", 60]]) {
+    const { getQuickProduct } = load("src/app/products/quick-view.ts", {
+      "@/lib/auth/session": { getSession: async () => null },
+      "@/lib/cart": { getCartEligibility: () => "ineligible" },
+      "@/lib/catalog-queries": catalog,
+      "@/lib/product-panel": load("src/lib/product-panel.ts", { "@/lib/catalog-queries": catalog }),
+      "@/lib/storefront-pricing": { getStorefrontPriceMode: async () => mode },
+      "@/lib/prisma": { prisma: { product: { findFirst: async ({ where, select }) => {
+        assert.deepEqual(where, { id: where.id, isActive: true, isStorefrontVisible: true });
+        if (where.id === hidden.id) return null;
+        assert.equal(!!select.wholesalePriceCents, mode === "wholesale");
+        assert.equal(!!select.superWholesalePriceCents, mode === "superWholesale");
+        return { ...visible, ...(select.wholesalePriceCents && { wholesalePriceCents: 80 }),
+          ...(select.superWholesalePriceCents && { superWholesalePriceCents: 60 }) };
+      } } } },
+    });
+    assert.equal(await getQuickProduct(hidden.id), null);
+    const { panel } = await getQuickProduct(visible.id);
+    assert.equal(panel.priceCents, expected);
+    assert.deepEqual(Object.keys(panel).filter(key => key.endsWith("Cents")), ["priceCents"]);
+  }
+});
