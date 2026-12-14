@@ -406,6 +406,7 @@ model Product {
   isStorefrontVisible     Boolean  @default(true)
   isActive                Boolean  @default(true)
   isFeatured              Boolean  @default(false)
+  showInSlider            Boolean  @default(false)
   /// NONE | PHONE_COMPATIBILITY. Existing products remain NONE until an
   /// admin explicitly opts them into variant tracking. Independent of
   /// inventoryTrackingMode below — DEVICE_MODEL_COLOR products always keep

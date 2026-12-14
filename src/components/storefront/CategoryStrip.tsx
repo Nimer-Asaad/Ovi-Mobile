@@ -1,3 +1,4 @@
+import { CategoryRail } from "./CategoryRail";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { CategoryIcon } from "@/components/storefront/CategoryIcon";
@@ -40,26 +41,5 @@ export function CategoryStrip({ categories, variant = "pills" }: CategoryStripPr
     );
   }
 
-  return (
-    <nav
-      aria-label="الأقسام"
-      className="flex items-center gap-2 overflow-x-auto whitespace-nowrap px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {categories.map((category) => (
-        <Link
-          key={category.slug}
-          href={`/products?category=${category.slug}`}
-          className="shrink-0 rounded-card px-3 py-1.5 text-sm font-medium text-neutral-bg/70 transition-colors hover:bg-navy-soft/60 hover:text-neutral-bg"
-        >
-          {category.nameAr ?? category.name}
-        </Link>
-      ))}
-      <Link
-        href="/products"
-        className="shrink-0 rounded-card px-3 py-1.5 text-sm font-medium text-gold-dark transition-colors hover:bg-gold-champagne/10"
-      >
-        كل المنتجات
-      </Link>
-    </nav>
-  );
+  return <CategoryRail categories={categories} />;
 }

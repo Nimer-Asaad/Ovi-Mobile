@@ -299,6 +299,11 @@ export function ProductForm({
           />
           منتج مميز
         </label>
+        <label className="flex items-center gap-2 text-sm text-neutral-bg/80">
+          <input type="checkbox" name="showInSlider" defaultChecked={product?.showInSlider} className="h-4 w-4" />
+          عرض في شرائح الصفحة الرئيسية
+        </label>
+        <p className="text-xs text-neutral-bg/60">يظهر في الشرائح إذا كان مفعّلًا وظاهرًا بالمتجر وله صورة.</p>
         {!product && (
           <label className="flex items-center gap-2 text-sm text-neutral-bg/80">
             <input

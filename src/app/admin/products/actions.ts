@@ -248,6 +248,7 @@ export async function createProduct(
         wholesalePriceCents: parsed.data.wholesalePriceCents,
         superWholesalePriceCents: parsed.data.superWholesalePriceCents,
         isFeatured,
+        showInSlider: formData.get("showInSlider") === "on",
         variantMode: usesPhoneVariants ? PRODUCT_VARIANT_MODES.PHONE_COMPATIBILITY : PRODUCT_VARIANT_MODES.NONE,
         variantAllocationStatus: usesPhoneVariants ? VARIANT_ALLOCATION_STATUSES.PENDING : VARIANT_ALLOCATION_STATUSES.NOT_REQUIRED,
         inventoryTrackingMode,
@@ -269,6 +270,7 @@ export async function createProduct(
   revalidatePath("/admin/products");
   revalidatePath("/admin");
   revalidatePath("/products");
+  revalidatePath("/");
   if (usesPhoneVariants) redirect(`/admin/products/${productId}/variants`);
   if (inventoryTrackingMode === PRODUCT_INVENTORY_TRACKING_MODES.DEVICE_MODEL_COLOR) redirect(`/admin/products/${productId}/device-inventory`);
   redirect("/admin/products");
@@ -323,6 +325,7 @@ export async function updateProduct(
         wholesalePriceCents: parsed.data.wholesalePriceCents,
         superWholesalePriceCents: parsed.data.superWholesalePriceCents,
         isFeatured,
+        showInSlider: formData.get("showInSlider") === "on",
       },
     });
   } catch (err) {
@@ -338,6 +341,7 @@ export async function updateProduct(
   revalidatePath("/admin/products");
   revalidatePath("/admin");
   revalidatePath("/products");
+  revalidatePath("/");
   redirect("/admin/products");
 }
 
@@ -386,6 +390,17 @@ export async function updateInventoryTrackingMode(
     redirect(`/admin/products/${productId}/device-inventory`);
   }
   return { success: "تم تحديث طريقة تتبع المخزون إلى مخزون إجمالي" };
+}
+
+export async function setProductSlider(id: string, enabled: boolean): Promise<boolean> {
+  await requireRole([ROLES.ADMIN]);
+  const input = z.object({ id: z.string().trim().min(1).max(40), enabled: z.boolean() }).parse({ id, enabled });
+  const saved = await prisma.product.update({
+    where: { id: input.id }, data: { showInSlider: input.enabled }, select: { showInSlider: true },
+  });
+  revalidatePath("/admin/products");
+  revalidatePath("/");
+  return saved.showInSlider;
 }
 
 export async function setProductStorefrontVisibility(id: string, visible: boolean): Promise<boolean> {

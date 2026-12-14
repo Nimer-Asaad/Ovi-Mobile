@@ -1,11 +1,11 @@
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { STOREFRONT_PRODUCT_WHERE } from "@/lib/storefront-products";
-import Link from "next/link";
+import { ProductShelves } from "@/components/storefront/ProductShelves";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
-import { getShopCtaHref, getPostLoginRedirect } from "@/lib/auth/redirects";
 import { getCartEligibility, getCartItemCount } from "@/lib/cart";
 import {
+  readCatalogPriceCents,
   getActiveCategories,
   getActiveBrands,
   PUBLIC_PRODUCT_CARD_SELECT,
@@ -36,9 +36,9 @@ export default async function HomePage() {
   const user = await getSession();
   const priceMode = await getStorefrontPriceMode(user);
   const cartEligibility = getCartEligibility(user);
-  const shopCtaHref = getShopCtaHref(user);
 
-  const [categories, brands, featuredProducts, newArrivals, collections, cartItemCount] = await Promise.all([
+
+  const [categories, brands, featuredProducts, newArrivals, collections, cartItemCount, sliderProducts] = await Promise.all([
     getActiveCategories(),
     getActiveBrands(),
     priceMode !== "retail"
@@ -46,87 +46,68 @@ export default async function HomePage() {
           where: { ...STOREFRONT_PRODUCT_WHERE, isFeatured: true },
           select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
-          take: 8,
+          take: 10,
         })
       : prisma.product.findMany({
           where: { ...STOREFRONT_PRODUCT_WHERE, isFeatured: true },
           select: PUBLIC_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
-          take: 8,
+          take: 10,
         }),
     priceMode !== "retail"
       ? prisma.product.findMany({
           where: { ...STOREFRONT_PRODUCT_WHERE },
           select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
-          take: 8,
+          take: 10,
         })
       : prisma.product.findMany({
           where: { ...STOREFRONT_PRODUCT_WHERE },
           select: PUBLIC_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
-          take: 8,
+          take: 10,
         }),
     getHomepageCollections(),
     user && cartEligibility === "eligible" ? getCartItemCount(user.id) : Promise.resolve(0),
+    prisma.product.findMany({
+      where: { ...STOREFRONT_PRODUCT_WHERE, showInSlider: true, images: { some: { mediaType: "IMAGE" } } },
+      select: {
+        sku: true, name: true, nameAr: true,
+        retailPriceCents: priceMode === "retail",
+        wholesalePriceCents: priceMode === "wholesale",
+        superWholesalePriceCents: priceMode === "superWholesale",
+        images: {
+          where: { mediaType: "IMAGE" }, select: { url: true },
+          orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }], take: 3,
+        },
+      },
+      orderBy: [{ createdAt: "desc" }, { sku: "asc" }],
+    }),
   ]);
+
+  const slides = sliderProducts.map((p) => ({
+    sku: p.sku, title: p.nameAr || p.name, price: readCatalogPriceCents(p), images: p.images.map((image) => image.url),
+  }));
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
 
       <main className="flex-1">
-        <HeroBanner
-          primaryHref={shopCtaHref}
-          primaryLabel="تصفح المنتجات"
-          secondaryHref={user ? getPostLoginRedirect(user) : "/login"}
-          secondaryLabel={user ? "حسابي" : "تسجيل الدخول"}
-          tertiaryHref={!user ? "/register/merchant" : undefined}
-          tertiaryLabel={!user ? "انضم كتاجر جملة" : undefined}
+        <HeroBanner slides={slides} mode={priceMode} />
+        <ProductShelves
+          latest={newArrivals.length ? newArrivals.map((product) => (
+            <ProductCard key={product.id} product={product} cartEligibility={cartEligibility} />
+          )) : null}
+          featured={featuredProducts.length ? featuredProducts.map((product) => (
+            <ProductCard key={product.id} product={product} cartEligibility={cartEligibility} />
+          )) : null}
         />
 
-        <StorefrontSection title="تسوّق حسب القسم" subtitle="وصول أسرع إلى كل ما يحتاجه هاتفك">
+        <ContinueShoppingCard cartItemCount={cartItemCount} />
+        <StorefrontSection title="تسوّق حسب القسم">
           <CategoryStrip categories={categories} variant="cards" />
         </StorefrontSection>
-
-        <ContinueShoppingCard cartItemCount={cartItemCount} />
-
-        {featuredProducts.length > 0 && (
-          <StorefrontSection
-            title="منتجات مختارة"
-            subtitle="اختيارات مميزة بعناية من أحدث إكسسوارات ومستلزمات الموبايل"
-            action={
-              <Link href="/products" className="rounded-full border border-gold-champagne/35 px-4 py-2 text-sm font-semibold text-gold-dark transition-colors hover:border-gold-champagne hover:bg-gold-champagne/10">
-                عرض كل المنتجات
-              </Link>
-            }
-          >
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-              {featuredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} cartEligibility={cartEligibility} />
-              ))}
-            </div>
-          </StorefrontSection>
-        )}
-
-        {newArrivals.length > 0 && (
-          <StorefrontSection
-            title="وصل حديثًا"
-            subtitle="أحدث المنتجات التي انضمت إلى متجر Ovi Mobile"
-            className="border-y border-navy-soft/70 bg-white/35"
-            action={
-              <Link href="/products" className="rounded-full border border-gold-champagne/35 px-4 py-2 text-sm font-semibold text-gold-dark transition-colors hover:border-gold-champagne hover:bg-gold-champagne/10">
-                عرض كل المنتجات
-              </Link>
-            }
-          >
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-              {newArrivals.map((product) => (
-                <ProductCard key={product.id} product={product} cartEligibility={cartEligibility} />
-              ))}
-            </div>
-          </StorefrontSection>
-        )}
 
         {collections.length > 0 && (
           <StorefrontSection

@@ -57,6 +57,7 @@ export default async function AdminProductsPage() {
       name: product.name,
       nameAr: product.nameAr,
       isFeatured: product.isFeatured,
+      showInSlider: product.showInSlider,
       isActive: product.isActive,
       isStorefrontVisible: product.isStorefrontVisible,
       categoryName: product.category?.nameAr ?? product.category?.name ?? null,

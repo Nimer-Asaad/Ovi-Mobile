@@ -157,6 +157,48 @@ test("5: direct SKU route invokes notFound for both price modes", async () => {
     await assert.rejects(page.default({ params: Promise.resolve({ sku: hidden.sku }) }), /NOT_FOUND/);
   }
 });
+test("slider is admin-only, independent of store visibility, and refreshes home", async () => {
+  const paths = [];
+  const updates = [];
+  const actions = load("src/app/admin/products/actions.ts", {
+    "@/lib/auth/guards": { requireRole: async roles => assert.deepEqual(roles, ["ADMIN"]) },
+    "next/cache": { revalidatePath: path => paths.push(path) },
+    "next/navigation": {},
+    "@/lib/prisma": { prisma: { product: { update: async ({ where, data }) => {
+      assert.equal(where.id, hidden.id);
+      updates.push(data);
+      return data;
+    } } } },
+  });
+  for (const enabled of [true, false]) assert.equal(await actions.setProductSlider(hidden.id, enabled), enabled);
+  await assert.rejects(actions.setProductSlider(hidden.id, "true"));
+  assert.deepEqual(updates, [{ showInSlider: true }, { showInSlider: false }]);
+  assert.ok(paths.includes("/") && paths.includes("/admin/products"));
+});
+
+test("slider fetches only visible, active, selected products with images at the account price", async () => {
+  for (const mode of ["retail", "wholesale", "superWholesale"]) {
+    let checked = false;
+    const page = load("src/app/page.tsx", {
+      "@/lib/auth/session": { getSession: async () => null },
+      "@/lib/storefront-pricing": { getStorefrontPriceMode: async () => mode },
+      "@/lib/cart": { getCartEligibility: () => "guest" },
+      "@/lib/catalog-queries": { getActiveCategories: () => [], getActiveBrands: () => [] },
+      "@/lib/homepage-queries": { getHomepageCollections: () => [] },
+      "@/lib/prisma": { prisma: { product: { findMany: async ({ where, select }) => {
+        if (where.showInSlider) {
+          assert.deepEqual(where, { isActive: true, isStorefrontVisible: true, showInSlider: true, images: { some: { mediaType: "IMAGE" } } });
+          assert.deepEqual(Object.keys(select).filter(k => k.endsWith("Cents") && select[k]), [mode + "PriceCents"]);
+          checked = true;
+        }
+        return [];
+      } } } },
+    });
+    await page.default();
+    assert.ok(checked);
+  }
+});
+
 test("6: admin management returns hidden product", async () => {
   const page = load("src/app/admin/products/page.tsx", {
     "@/lib/prisma": { prisma: { product: { findMany: async (args) => {

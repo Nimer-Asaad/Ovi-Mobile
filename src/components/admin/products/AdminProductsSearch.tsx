@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { StorefrontToggle } from "./StorefrontToggle";
+import { SliderToggle, StorefrontToggle } from "./StorefrontToggle";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { AdminTable, AdminTableHead, AdminTableBody, AdminEmptyRow } from "@/components/admin/AdminTable";
@@ -21,6 +21,7 @@ export interface AdminProductRow {
   name: string;
   nameAr: string | null;
   isFeatured: boolean;
+  showInSlider: boolean;
   isActive: boolean;
   isStorefrontVisible: boolean;
   categoryName: string | null;
@@ -135,6 +136,7 @@ export function AdminProductsSearch({ products }: AdminProductsSearchProps) {
               <td className="px-4 py-3">
                 <AdminStatusBadge isActive={product.isActive} />
                 <StorefrontToggle key={String(product.isStorefrontVisible)} id={product.id} initialVisible={product.isStorefrontVisible} />
+                <SliderToggle id={product.id} selected={product.showInSlider} available={product.isActive && product.isStorefrontVisible && !!product.thumbnail} />
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-3">

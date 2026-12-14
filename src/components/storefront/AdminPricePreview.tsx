@@ -23,13 +23,13 @@ async function changePreview(mode: PriceMode) {
 
 export function AdminPricePreview({ mode }: { mode: PriceMode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-chrome-border py-2">
-      <span className="text-xs font-semibold text-white sm:me-auto sm:text-sm">معاينة الأسعار</span>
+    <div className="flex items-center justify-center gap-1 pb-2 lg:pb-0">
+      <span className="me-1 text-xs font-semibold text-white lg:hidden">معاينة الأسعار</span>
       {(Object.keys(modes) as PriceMode[]).map((tier) => (
         <form key={tier} action={changePreview.bind(null, tier)}>
           <SubmitButton size="sm" aria-pressed={mode === tier} disabled={mode === tier}
             variant={mode === tier ? "primary" : "outline"} pendingText="…"
-            className="whitespace-nowrap px-2 text-xs text-white disabled:opacity-100">
+            className="whitespace-nowrap px-2 text-xs text-white disabled:text-chrome disabled:opacity-100">
             {modes[tier]}
           </SubmitButton>
         </form>

@@ -62,7 +62,7 @@ export function ProductCard({ product, cartEligibility = "ineligible" }: Product
         className="flex flex-1 flex-col rounded-[1.35rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold-dark"
         aria-label={`عرض ${productTitle}`}
       >
-        <div className="relative aspect-square w-full overflow-hidden bg-navy-soft">
+        <div className="relative aspect-square w-full overflow-hidden bg-white">
           {primaryImage ? (
             <ProductThumbnail
               url={primaryImage.url}
@@ -92,20 +92,22 @@ export function ProductCard({ product, cartEligibility = "ineligible" }: Product
 
         </div>
 
-        <div className="flex flex-1 flex-col px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
+        <div className="flex flex-1 flex-col px-3 pb-3 pt-3 sm:px-4 sm:pt-4">
           {(product.brand || product.category) && (
             <p className="mb-1.5 line-clamp-1 text-[11px] font-semibold tracking-wide text-gold-dark/75">
               {[product.brand?.name, product.category?.nameAr ?? product.category?.name].filter(Boolean).join(" · ")}
             </p>
           )}
-          <CardTitle className="line-clamp-2 min-h-12 text-base font-bold leading-6 sm:text-lg">{productTitle}</CardTitle>
-          <p className="mt-2 line-clamp-2 min-h-10 flex-1 text-sm leading-5 text-neutral-bg/60">
-            {product.descriptionAr ?? product.description ?? ""}
-          </p>
+          <CardTitle className="line-clamp-2 min-h-10 text-sm font-bold leading-5 sm:text-base sm:leading-6">{productTitle}</CardTitle>
+          {(product.descriptionAr || product.description) && (
+            <p className="mt-1 hidden text-sm leading-5 text-neutral-bg/60 sm:line-clamp-2">
+              {product.descriptionAr ?? product.description}
+            </p>
+          )}
 
-          <div className="mt-4 border-t border-navy-soft/70 pt-3">
+          <div className="mt-auto border-t border-navy-soft/70 pt-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xl font-bold tracking-tight text-gold-dark sm:text-2xl">
+              <span className="text-lg font-bold tracking-tight text-gold-dark sm:text-xl">
                 {formatCurrencyFromCents(priceCents)}
               </span>
               <Badge variant={isWholesale ? "gold" : "neutral"}>{"superWholesalePriceCents" in product ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
@@ -119,7 +121,7 @@ export function ProductCard({ product, cartEligibility = "ineligible" }: Product
       </Link>
 
       {cartEligibility !== "ineligible" && (
-        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+        <div className="px-3 pb-3 sm:px-4 sm:pb-4">
           {isOutOfStock ? (
             <button type="button" disabled className="min-h-10 w-full cursor-not-allowed rounded-card border border-navy-soft bg-navy-soft/65 px-3 py-2 text-sm font-semibold text-neutral-bg/45">
               غير متوفر حاليًا

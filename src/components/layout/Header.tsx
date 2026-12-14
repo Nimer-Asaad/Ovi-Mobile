@@ -21,7 +21,7 @@ function SearchForm({ className }: { className?: string }) {
           strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+          className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
         >
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
@@ -29,8 +29,8 @@ function SearchForm({ className }: { className?: string }) {
         <input
           type="search"
           name="q"
-          placeholder="ابحث عن منتج أو SKU..."
-          className="h-10 w-full rounded-card border border-chrome-border bg-chrome-surface ps-9 pe-3 text-sm text-white placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-champagne"
+          placeholder="ابحث عن منتج أو رمز SKU…"
+          className="h-11 w-full rounded-xl border border-white bg-white ps-10 pe-3 text-sm text-neutral-bg placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-champagne"
         />
       </div>
     </form>
@@ -51,17 +51,20 @@ export async function Header() {
   const accountHref = user ? getPostLoginRedirect(user) : "/login";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-chrome-border bg-chrome shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-navy-soft bg-chrome shadow-sm">
       <VisibilityRefresh />
-      <div className="mx-auto max-w-6xl px-4">
-        <div className="flex h-16 items-center gap-4">
+      <div className="mx-auto max-w-[1520px] px-4 sm:px-6">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 md:gap-6 md:py-3">
           <Link href="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90">
-            <span className="text-lg font-semibold tracking-wide text-gold-champagne">Ovi Mobile</span>
+            <span dir="ltr" className="inline-flex items-baseline gap-1.5 font-sans text-lg font-bold tracking-tight text-white sm:text-xl">
+              <span className="text-3xl font-black italic tracking-tighter text-gold-light sm:text-4xl">Ovi</span> Mobile
+            </span>
           </Link>
 
-          <SearchForm className="hidden max-w-xl flex-1 md:block" />
+          <SearchForm className="hidden min-w-0 flex-1 md:block" />
 
-          <div className="flex shrink-0 items-center gap-2">
+          {user?.role === ROLES.ADMIN && <div className="hidden lg:block"><AdminPricePreview mode={await getStorefrontPriceMode(user)} /></div>}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {cartEligibility === "eligible" && (
               <Link
                 href="/cart"
@@ -123,19 +126,19 @@ export async function Header() {
             )}
 
             {isCustomer && (
-              <LogoutButton className="border-gold-champagne/40 text-gold-light hover:bg-chrome-surface" />
+              <LogoutButton className="whitespace-nowrap border-gold-champagne/40 px-2 text-xs text-gold-light hover:bg-chrome-surface" />
             )}
           </div>
         </div>
 
-        <SearchForm className="pb-3 md:hidden" />
+        <SearchForm className="pb-2 md:hidden" />
         {user?.role === ROLES.ADMIN && (
-          <AdminPricePreview mode={await getStorefrontPriceMode(user)} />
+          <div className="lg:hidden"><AdminPricePreview mode={await getStorefrontPriceMode(user)} /></div>
         )}
       </div>
 
       <div className="border-t border-navy-soft bg-navy-surface">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-[1520px]">
           <CategoryStrip categories={categories} variant="pills" />
         </div>
       </div>
