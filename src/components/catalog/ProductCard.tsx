@@ -1,3 +1,4 @@
+import type { CatalogPath } from "@/lib/product-filter-url";
 import Link from "next/link";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
@@ -9,6 +10,7 @@ import type { PublicProductCard, MerchantProductCard } from "@/lib/catalog-queri
 import type { CartEligibility } from "@/lib/cart";
 
 interface ProductCardProps {
+  catalogPath?: CatalogPath;
   product: PublicProductCard | MerchantProductCard;
   /** Defaults to "ineligible" so forgotten role checks never expose cart UI. */
   cartEligibility?: CartEligibility;
@@ -25,7 +27,7 @@ const NEW_PRODUCT_WINDOW_MS = NEW_PRODUCT_DAYS * 24 * 60 * 60 * 1000;
 
 /** One premium storefront card shared by homepage, catalog, and related products.
  * Pricing and stock are read only from the caller's role-aware Prisma select. */
-export function ProductCard({ product, catalog = false, cartEligibility = "ineligible" }: ProductCardProps) {
+export function ProductCard({ catalogPath = "/products", product, catalog = false, cartEligibility = "ineligible" }: ProductCardProps) {
   const priceCents = readCatalogPriceCents(product);
   const isWholesale = isWholesalePriced(product);
   const totalStock = product.inventoryItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -54,7 +56,7 @@ export function ProductCard({ product, catalog = false, cartEligibility = "ineli
 
   return (
     <Card className="group relative flex h-full flex-col overflow-hidden rounded-[1.35rem] border-navy-soft/80 bg-white/90 p-0 shadow-[0_10px_32px_-24px_rgba(6,20,37,0.48)] transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-gold-champagne/55 hover:shadow-[0_22px_48px_-27px_rgba(6,20,37,0.5)] focus-within:border-gold-champagne/70 focus-within:shadow-[0_22px_48px_-27px_rgba(6,20,37,0.5)]">
-      <CardActions id={product.id} sku={product.sku} title={productTitle} images={product.images}
+      <CardActions catalogPath={catalogPath} id={product.id} sku={product.sku} title={productTitle} images={product.images}
         eligibility={cartEligibility} options={requiresOptions} unavailable={isOutOfStock} catalog={catalog}>
           {visibleBadges.length > 0 && (
             <div className="pointer-events-none absolute start-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5" aria-label="حالة المنتج">
@@ -67,7 +69,7 @@ export function ProductCard({ product, catalog = false, cartEligibility = "ineli
           )}
 
       </CardActions>
-      <Link href={`/products/${encodeURIComponent(product.sku)}`} className="flex flex-1 flex-col" aria-label={`عرض ${productTitle}`}>
+      <Link href={`${catalogPath}/${encodeURIComponent(product.sku)}`} className="flex flex-1 flex-col" aria-label={`عرض ${productTitle}`}>
         <div className="flex flex-1 flex-col px-3 pb-3 pt-3 sm:px-4 sm:pt-4">
           {catalog ? (
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold">

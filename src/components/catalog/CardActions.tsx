@@ -1,5 +1,6 @@
 "use client";
 
+import type { CatalogPath } from "@/lib/product-filter-url";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { addToCart, removeCartItem, updateCartItemQuantity } from "@/app/cart/actions";
@@ -54,6 +55,7 @@ export function QuantityControl({ line, productId, options = false }: { line?: C
 }
 
 interface Props {
+  catalogPath: CatalogPath;
   id: string;
   sku: string;
   title: string;
@@ -65,7 +67,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function CardActions({ id, sku, title, images, options, unavailable, eligibility, catalog, children }: Props) {
+export function CardActions({ catalogPath, id, sku, title, images, options, unavailable, eligibility, catalog, children }: Props) {
   const { preview, lines } = useShopping();
   const [index, setIndex] = useState(0);
   const current = images[index] ?? images[0];
@@ -73,7 +75,7 @@ export function CardActions({ id, sku, title, images, options, unavailable, elig
   return (
     <>
       <div className={catalog ? "relative aspect-square max-h-[290px] w-full overflow-hidden bg-white" : "relative aspect-square w-full overflow-hidden bg-white"}>
-        <Link href={"/products/" + encodeURIComponent(sku)} aria-label={"صور " + title}
+        <Link href={catalogPath + "/" + encodeURIComponent(sku)} aria-label={"صور " + title}
           className="block h-full w-full">
           {current ? <ProductThumbnail key={current.url} url={current.url} alt={current.altText || title}
             className={"h-full w-full transition-transform duration-300 hover:scale-105 " + (catalog ? "object-contain p-2" : "object-cover")} />

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getQuickProduct } from "@/app/products/quick-view";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
 import { ProductPurchasePanel } from "@/components/catalog/ProductPurchasePanel";
@@ -30,6 +30,7 @@ export function useShopping() {
 }
 
 function QuickView({ id, close }: { id: string; close: () => void }) {
+  const catalogPath = usePathname().startsWith("/rep/") ? "/rep/products" : "/products";
   const dialog = useRef<HTMLDialogElement>(null);
   const [data, setData] = useState<Awaited<ReturnType<typeof getQuickProduct>>>();
   useEffect(() => {
@@ -56,7 +57,7 @@ function QuickView({ id, close }: { id: string; close: () => void }) {
           <div className="min-w-0 md:sticky md:top-20"><ProductGallery images={data.images} name={data.panel.title} compact /></div>
           <div className="min-w-0">
             <ProductPurchasePanel {...data.panel} quick />
-            <Link href={"/products/" + encodeURIComponent(data.panel.sku)} onClick={close}
+            <Link href={catalogPath + "/" + encodeURIComponent(data.panel.sku)} onClick={close}
               className="mt-4 inline-flex text-sm font-semibold text-cyan-800 underline underline-offset-4">عرض صفحة المنتج الكاملة</Link>
           </div>
         </div>

@@ -30,7 +30,7 @@ export function WorkspaceNav({ items, mobile = false }: { items: readonly Item[]
     <nav aria-label="أقسام اللوحة" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 [scrollbar-color:#37536a_transparent] [scrollbar-width:thin]">
       {!matches.length && <p className="p-3 text-sm">لا توجد نتائج</p>}
       {sections.map(section => {
-        const links = matches.filter(i => (sections.find(s => s.keys.includes(i.href === "/products" ? "store" : i.href.split("/")[2] ?? "")) ?? sections[sections.length - 1]) === section);
+        const links = matches.filter(i => (sections.find(s => s.keys.includes(i.href === "/rep/products" ? "store" : i.href.split("/")[2] ?? "")) ?? sections[sections.length - 1]) === section);
         if (!links.length) return null;
         return <div key={section.title}>
           <div className="mb-1 mt-4 flex items-center gap-2 px-2 text-xs font-bold text-cyan-300">

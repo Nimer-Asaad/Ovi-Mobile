@@ -1,17 +1,19 @@
 "use client";
 
+import type { CatalogPath } from "@/lib/product-filter-url";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 
 export interface MobileFilterDrawerProps {
+  catalogPath?: CatalogPath;
   activeFilterCount: number;
   children: ReactNode;
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function MobileFilterDrawer({ activeFilterCount, children }: MobileFilterDrawerProps) {
+export function MobileFilterDrawer({ catalogPath = "/products", activeFilterCount, children }: MobileFilterDrawerProps) {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -77,7 +79,7 @@ export function MobileFilterDrawer({ activeFilterCount, children }: MobileFilter
               if ((event.target as HTMLElement).closest("a")) setOpen(false);
             }}>{children}</div>
             <div className="border-t border-navy-soft p-4">
-              <Link href="/products" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-card border border-gold-champagne/45 text-sm font-semibold text-gold-dark">مسح كل الفلاتر</Link>
+              <Link href={catalogPath} onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-card border border-gold-champagne/45 text-sm font-semibold text-gold-dark">مسح كل الفلاتر</Link>
             </div>
           </div>
         </>,

@@ -1,8 +1,10 @@
+import type { CatalogPath } from "@/lib/product-filter-url";
 import Link from "next/link";
 import { buildProductsUrl, PRODUCT_SORT_OPTIONS, PRODUCT_SORT_LABELS, type ProductSort } from "@/lib/product-filter-url";
 import { formatCurrencyFromCents } from "@/lib/utils";
 
 export interface ActiveFilterChipsProps {
+  catalogPath?: CatalogPath;
   query?: string;
   category?: { slug: string; label: string };
   brand?: { slug: string; label: string };
@@ -23,12 +25,12 @@ function Chip({ href, children, ariaLabel }: { href: string; children: React.Rea
   return <Link href={href} aria-label={ariaLabel} className="flex items-center gap-1.5 rounded-full border border-navy-soft bg-navy-surface px-3 py-1 text-xs text-neutral-bg/80 transition-colors hover:border-rose-500/40 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">{children}<RemoveIcon /></Link>;
 }
 
-export function ActiveFilterChips({ query, category, brand, sort, inStock, isNew, minPrice, maxPrice, minPriceCents, maxPriceCents }: ActiveFilterChipsProps) {
+export function ActiveFilterChips({ catalogPath = "/products", query, category, brand, sort, inStock, isNew, minPrice, maxPrice, minPriceCents, maxPriceCents }: ActiveFilterChipsProps) {
   const hasSort = sort !== PRODUCT_SORT_OPTIONS.LATEST;
   const hasPrice = minPriceCents !== undefined || maxPriceCents !== undefined;
   const hasAny = Boolean(query || category || brand || hasSort || inStock || isNew || hasPrice);
   if (!hasAny) return null;
-  const shared = { q: query, category: category?.slug, brand: brand?.slug, sort, inStock, isNew, minPrice, maxPrice };
+  const shared = { catalogPath, q: query, category: category?.slug, brand: brand?.slug, sort, inStock, isNew, minPrice, maxPrice };
   const minLabel = minPriceCents !== undefined ? formatCurrencyFromCents(minPriceCents) : undefined;
   const maxLabel = maxPriceCents !== undefined ? formatCurrencyFromCents(maxPriceCents) : undefined;
   const priceLabel = minLabel && maxLabel ? `من ${minLabel} إلى ${maxLabel}` : minLabel ? `من ${minLabel}` : `حتى ${maxLabel}`;
@@ -42,7 +44,7 @@ export function ActiveFilterChips({ query, category, brand, sort, inStock, isNew
       {isNew && <Chip href={buildProductsUrl({ ...shared, isNew: false })}>وصل حديثًا</Chip>}
       {hasPrice && <Chip href={buildProductsUrl({ ...shared, minPrice: undefined, maxPrice: undefined })} ariaLabel={`إزالة فلتر السعر: ${priceLabel}`}>{priceLabel}</Chip>}
       {hasSort && <Chip href={buildProductsUrl({ ...shared, sort: PRODUCT_SORT_OPTIONS.LATEST })}>الترتيب: {PRODUCT_SORT_LABELS[sort]}</Chip>}
-      <Link href="/products" className="text-xs font-medium text-gold-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">مسح الفلاتر</Link>
+      <Link href={catalogPath} className="text-xs font-medium text-gold-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">مسح الفلاتر</Link>
     </div>
   );
 }

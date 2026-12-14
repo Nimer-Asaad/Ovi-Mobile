@@ -1,9 +1,11 @@
+import type { CatalogPath } from "@/lib/product-filter-url";
 import Link from "next/link";
 import { buildProductsUrl, type ProductSort } from "@/lib/product-filter-url";
 import { cn } from "@/lib/utils";
 import type { StorefrontCategory, StorefrontBrand } from "@/lib/catalog-queries";
 
 export interface ProductFiltersProps {
+  catalogPath?: CatalogPath;
   categories: StorefrontCategory[];
   brands: StorefrontBrand[];
   query?: string;
@@ -24,8 +26,8 @@ function FilterPill({ href, active, children }: { href: string; active: boolean;
   );
 }
 
-export function ProductFilters({ categories, brands, query, activeCategory, activeBrand, sort, inStock, isNew, minPrice, maxPrice }: ProductFiltersProps) {
-  const shared = { q: query, category: activeCategory, brand: activeBrand, sort, inStock, isNew, minPrice, maxPrice };
+export function ProductFilters({ catalogPath = "/products", categories, brands, query, activeCategory, activeBrand, sort, inStock, isNew, minPrice, maxPrice }: ProductFiltersProps) {
+  const shared = { catalogPath, q: query, category: activeCategory, brand: activeBrand, sort, inStock, isNew, minPrice, maxPrice };
 
   return (
     <div className="flex flex-col gap-5">

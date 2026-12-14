@@ -147,14 +147,16 @@ for (const [number, product, price, expected] of [[2, visible, "retailPriceCents
 }
 test("5: direct SKU route invokes notFound for both price modes", async () => {
   for (const mode of ["retail", "wholesale"]) {
-    const page = load("src/app/products/[sku]/page.tsx", {
+    const page = load("src/components/catalog/CatalogDetail.tsx", {
       "@/lib/prisma": { prisma: { product: { findFirst: async ({ where }) => matches(hidden, where) ? hidden : null } } },
       "@/lib/auth/session": { getSession: async () => ({}) },
       "@/lib/storefront-pricing": { getStorefrontPriceMode: async () => mode },
       "@/lib/cart": { getCartEligibility: () => "eligible" },
       "next/navigation": { notFound: () => { throw Error("NOT_FOUND"); } },
     });
-    await assert.rejects(page.default({ params: Promise.resolve({ sku: hidden.sku }) }), /NOT_FOUND/);
+    for (const representative of [false, true]) {
+      await assert.rejects(page.default({ params: Promise.resolve({ sku: hidden.sku }), representative }), /NOT_FOUND/);
+    }
   }
 });
 test("slider is admin-only, independent of store visibility, and refreshes home", async () => {
@@ -470,4 +472,12 @@ test("sign-in opens the storefront for shoppers while account links keep their o
     assert.equal(redirects.getPostLoginRedirect({ role, merchantStatus }), landing);
     assert.equal(redirects.getAccountHref({ role, merchantStatus }), account);
   }
+});
+
+test("catalog URLs keep the representative workspace through filtering and pagination", () => {
+  const { buildProductsUrl } = load("src/lib/product-filter-url.ts");
+  const params = { q: "OVI", category: "cases", page: 2, inStock: true };
+  assert.equal(buildProductsUrl({ catalogPath: "/rep/products" }), "/rep/products");
+  assert.equal(buildProductsUrl({ ...params, catalogPath: "/rep/products" }), "/rep" + buildProductsUrl(params));
+  assert.equal(load("src/lib/constants.ts").REP_NAV_ITEMS.find(item => item.label === "Browse Products").href, "/rep/products");
 });

@@ -17,7 +17,7 @@ export function ImpersonationBanner({ repName }: { repName: string }) {
   const [state, formAction, isPending] = useActionState(endImpersonationAction, initialState);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-6 py-3 text-sm text-amber-200 print:hidden">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-6 py-3 text-sm text-amber-950 print:hidden">
       <span className="font-medium">أنت الآن تعمل كمندوب: {repName}</span>
       <form action={formAction} className="flex items-center gap-2">
         <Button type="submit" variant="outline" size="sm" disabled={isPending}>
@@ -25,7 +25,7 @@ export function ImpersonationBanner({ repName }: { repName: string }) {
           إنهاء وضع المندوب
         </Button>
         {state.error && (
-          <span className="text-xs text-rose-400" role="alert">
+          <span className="text-xs text-rose-700" role="alert">
             {state.error}
           </span>
         )}

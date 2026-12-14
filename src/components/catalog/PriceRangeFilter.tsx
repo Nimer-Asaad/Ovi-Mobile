@@ -1,7 +1,9 @@
+import type { CatalogPath } from "@/lib/product-filter-url";
 import Link from "next/link";
 import { buildProductsUrl, PRODUCT_SORT_OPTIONS, type ProductSort } from "@/lib/product-filter-url";
 
 export interface PriceRangeFilterProps {
+  catalogPath?: CatalogPath;
   idPrefix: string;
   query?: string;
   category?: string;
@@ -13,10 +15,10 @@ export interface PriceRangeFilterProps {
   maxPrice?: string;
 }
 
-export function PriceRangeFilter({ idPrefix, query, category, brand, sort, inStock, isNew, minPrice, maxPrice }: PriceRangeFilterProps) {
-  const shared = { q: query, category, brand, sort, inStock, isNew };
+export function PriceRangeFilter({ catalogPath = "/products", idPrefix, query, category, brand, sort, inStock, isNew, minPrice, maxPrice }: PriceRangeFilterProps) {
+  const shared = { catalogPath, q: query, category, brand, sort, inStock, isNew };
   return (
-    <form method="GET" action="/products" className="w-full max-w-md border-t border-navy-soft pt-5">
+    <form method="GET" action={catalogPath} className="w-full max-w-md border-t border-navy-soft pt-5">
       {query && <input type="hidden" name="q" value={query} />}
       {category && <input type="hidden" name="category" value={category} />}
       {brand && <input type="hidden" name="brand" value={brand} />}

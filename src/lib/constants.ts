@@ -341,10 +341,7 @@ export const ADMIN_ASSISTANT_NAV_ITEMS = [
   { label: "Office Sale", labelAr: "بيع من المكتب", href: "/admin/orders/new" },
 ] as const;
 
-/** Rep dashboard sidebar/topbar navigation — same shape as ADMIN_NAV_ITEMS,
- * consumed by RepSidebar/RepTopbar. "تصفح المنتجات" deliberately points at
- * the public storefront catalog, not a /rep/** route — a rep browses
- * products the same way a customer does. */
+/** Navigation within the representative workspace. */
 export const REP_NAV_ITEMS = [
   { label: "Overview", labelAr: "نظرة عامة", href: "/rep" },
   { label: "New Sale", labelAr: "بيع جديد", href: "/rep/sales/new" },
@@ -354,5 +351,5 @@ export const REP_NAV_ITEMS = [
   { label: "My Requests", labelAr: "طلباتي", href: "/rep/requests" },
   { label: "Car Stock", labelAr: "مخزون السيارة", href: "/rep/stock" },
   { label: "Movement Log", labelAr: "سجل الحركات", href: "/rep/movements" },
-  { label: "Browse Products", labelAr: "تصفح المنتجات", href: "/products" },
+  { label: "Browse Products", labelAr: "تصفح المنتجات", href: "/rep/products" },
 ] as const;

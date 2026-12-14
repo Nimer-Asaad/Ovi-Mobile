@@ -1,6 +1,8 @@
+import type { CatalogPath } from "@/lib/product-filter-url";
 import { PRODUCT_SORT_OPTIONS, type ProductSort } from "@/lib/product-filter-url";
 
 export interface ProductSearchBarProps {
+  catalogPath?: CatalogPath;
   query?: string;
   category?: string;
   brand?: string;
@@ -12,9 +14,9 @@ export interface ProductSearchBarProps {
 }
 
 /** GET search preserves intentional filters and omits page, resetting it to one. */
-export function ProductSearchBar({ query, category, brand, sort, inStock, isNew, minPrice, maxPrice }: ProductSearchBarProps) {
+export function ProductSearchBar({ catalogPath = "/products", query, category, brand, sort, inStock, isNew, minPrice, maxPrice }: ProductSearchBarProps) {
   return (
-    <form method="GET" action="/products" role="search" className="flex w-full items-stretch gap-2">
+    <form method="GET" action={catalogPath} role="search" className="flex w-full items-stretch gap-2">
       {category && <input type="hidden" name="category" value={category} />}
       {brand && <input type="hidden" name="brand" value={brand} />}
       {sort !== PRODUCT_SORT_OPTIONS.LATEST && <input type="hidden" name="sort" value={sort} />}

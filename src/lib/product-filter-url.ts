@@ -24,7 +24,10 @@ export function normalizeProductSort(sort: string | undefined): ProductSort {
   return sort && VALID_SORTS.includes(sort) ? (sort as ProductSort) : PRODUCT_SORT_OPTIONS.LATEST;
 }
 
+export type CatalogPath = "/products" | "/rep/products";
+
 export interface ProductFilterParams {
+  catalogPath?: CatalogPath;
   q?: string;
   category?: string;
   brand?: string;
@@ -63,5 +66,6 @@ export function buildProductsUrl(params: ProductFilterParams): string {
   if (params.isNew) searchParams.set("isNew", "1");
 
   const serialized = searchParams.toString();
-  return serialized ? `/products?${serialized}` : "/products";
+  const path = params.catalogPath ?? "/products";
+  return serialized ? `${path}?${serialized}` : path;
 }
