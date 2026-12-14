@@ -275,6 +275,7 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
                   min={1}
                   max={line.maxStock}
                   value={line.quantity}
+                  onFocus={event => event.target.select()}
                   onChange={(event) => handleQuantityChange(line.productId, line.variantId, line.deviceColorVariantId, event.target.value)}
                   aria-label="الكمية"
                 />
@@ -300,7 +301,7 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
         disabled={isPending || lines.length === 0 || (isCustomerOrder && (customerName.trim().length < 2 || !hasMerchantIdentity))}
       >
         {isPending && <Spinner />}
-        {isPending ? "جارٍ الحفظ..." : `تخصيص المخزون${lines.length > 0 ? ` (${lines.length})` : ""}`}
+        {isPending ? "جارٍ الحفظ..." : `تخصيص المخزون${lines.length > 0 ? ` · ${sum(lines)} قطعة` : ""}`}
       </Button>
     </form>
   );
@@ -354,7 +355,7 @@ function LoadPicker({ product, existing, apply, close }: {
         <div className="font-bold">{product.nameAr || product.name}<small className="block text-slate-500">{product.sku}</small></div>
         <button type="button" aria-label="إغلاق" onClick={close} className="ms-auto h-10 w-10 rounded-full bg-slate-100 text-xl">×</button>
       </div>
-      {rows[0]?.optionLabel && <Input type="search" aria-label="بحث في الأصناف" placeholder="ابحث بالماركة أو الموديل أو اللون…" value={query} onChange={e => setQuery(e.target.value)} />}
+      {rows[0]?.optionLabel && <Input type="text" aria-label="بحث في الأصناف" placeholder="ابحث بالماركة أو الموديل أو اللون…" value={query} onChange={e => setQuery(e.target.value)} />}
     </div>
     <div className="min-h-0 divide-y overflow-y-auto overscroll-contain">
       {!filtered.length && <p className="p-5 text-center">لا توجد نتائج مطابقة</p>}

@@ -9,7 +9,6 @@ import { getMovementTypeLabel, getMovementTypeBadgeVariant } from "@/lib/invento
 import { formatCurrencyFromCents } from "@/lib/utils";
 import { ORDER_SOURCES } from "@/lib/constants";
 import { RepHero } from "@/components/reps/RepHero";
-import { RepCarHero } from "@/components/reps/RepCarHero";
 import { RepStockRequestStatusBadge } from "@/components/reps/RepStockRequestStatusBadge";
 import { getActiveRequestCountForRep, getLatestRequestsForRep } from "@/lib/rep-stock-requests";
 import { getRepMerchantsFleetSummary } from "@/lib/rep-merchants";
@@ -19,7 +18,7 @@ import { computeActivityTotals, fetchSaleActivityRows, getBusinessMonthRange } f
  * التجار والدفعات instead of one flat stat grid — the actions those buttons
  * used to duplicate now live only in the sidebar nav (RepSidebar). */
 function SectionHeader({ title }: { title: string }) {
-  return <h2 className="text-lg font-semibold text-neutral-bg">{title}</h2>;
+  return <h2 className="border-s-4 border-cyan-500 ps-3 text-lg font-extrabold text-neutral-bg">{title}</h2>;
 }
 
 export default async function RepDashboardPage() {
@@ -77,7 +76,7 @@ export default async function RepDashboardPage() {
   const monthTotals = computeActivityTotals(monthSales, []);
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8">
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <RepHero repName={effectiveRep.repName} />
 
       <section className="flex flex-col gap-4">
@@ -93,7 +92,7 @@ export default async function RepDashboardPage() {
       <section className="flex flex-col gap-4">
         <SectionHeader title="المخزون" />
 
-        <RepCarHero subtitle="هذه سيارتك — كل ما تم تحميله لك من المستودع الرئيسي تجده هنا" />
+
 
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard label="إجمالي الوحدات المخصصة" value={String(stats.totalUnits)} />
@@ -111,7 +110,7 @@ export default async function RepDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>آخر الحركات</CardTitle>
+            <CardTitle>آخر الحركات</CardTitle><Link href="/rep/movements" className="text-sm font-bold text-cyan-800">عرض الكل ←</Link>
           </CardHeader>
           <CardContent>
             {recentMovements.length === 0 ? (
@@ -119,7 +118,7 @@ export default async function RepDashboardPage() {
             ) : (
               <div className="flex flex-col divide-y divide-navy-soft">
                 {recentMovements.map((movement) => (
-                  <div key={movement.id} className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
+                  <div key={movement.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
                     <div>
                       <p className="text-sm text-neutral-bg">{movement.product.nameAr ?? movement.product.name}</p>
                       <p className="text-xs text-neutral-bg/50">
@@ -141,7 +140,7 @@ export default async function RepDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>طلبات تزويد المخزون</CardTitle>
+            <CardTitle>طلبات تزويد المخزون</CardTitle><Link href="/rep/requests" className="text-sm font-bold text-cyan-800">عرض الكل ←</Link>
           </CardHeader>
           <CardContent>
             {latestRequests.length === 0 ? (
@@ -152,7 +151,7 @@ export default async function RepDashboardPage() {
                   <Link
                     key={request.id}
                     href={`/rep/requests/${request.id}`}
-                    className="flex items-center justify-between py-2 first:pt-0 last:pb-0 hover:opacity-80"
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 hover:opacity-80"
                   >
                     <div>
                       <p className="text-sm text-neutral-bg">{request.requestNumber ?? request.id}</p>

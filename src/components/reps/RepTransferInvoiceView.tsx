@@ -49,6 +49,13 @@ export interface TransferInvoiceData {
  * renders nothing that could imply a new movement is being created by
  * viewing it. */
 export function RepTransferInvoiceView({ movement }: { movement: TransferInvoiceData }) {
+  const bySku = new Map<string, { name: string; quantity: number }>();
+  for (const { product, quantity } of movement.items) {
+    bySku.set(product.sku, {
+      name: product.nameAr || product.name,
+      quantity: (bySku.get(product.sku)?.quantity ?? 0) + quantity,
+    });
+  }
   const totalQuantity = movement.items.reduce((sum, item) => sum + item.quantity, 0);
   const previousLabel = movement.balanceContext === "car" ? "رصيد السيارة قبل" : "رصيد المستودع قبل";
   const newLabel = movement.balanceContext === "car" ? "رصيد السيارة بعد" : "رصيد المستودع بعد";
@@ -146,6 +153,18 @@ export function RepTransferInvoiceView({ movement }: { movement: TransferInvoice
           )}
         </table>
       </div>
+
+      {movement.balanceContext === "car" && bySku.size < movement.items.length && (
+        <section className="mt-5 border-t border-neutral-200 pt-3 text-sm">
+          <h2 className="mb-2 font-bold">مجموع القطع لكل منتج</h2>
+          {Array.from(bySku, ([sku, product]) => (
+            <div key={sku} className="flex break-inside-avoid justify-between gap-3 py-1">
+              <span>{product.name} · <bdi>{sku}</bdi></span>
+              <strong>{product.quantity}</strong>
+            </div>
+          ))}
+        </section>
+      )}
 
       {movement.note && (
         <div className="mt-6 border-t border-neutral-200 pt-4 text-sm">

@@ -208,13 +208,13 @@ export default async function AdminDashboardPage() {
           <div>إجمالي المبيعات المسلّمة<strong className="mt-2 block text-2xl">{formatCurrencyFromCents(deliveredSales._sum.totalCents ?? 0)}</strong></div>
         </div>
       </section>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 min-[1400px]:grid-cols-6">
         {summaryStats.map((stat) => (
           <Link key={stat.label} href={stat.href}
             className="group flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-cyan-500 hover:shadow-md">
             <span className="text-sm font-bold text-slate-600">{stat.label}</span>
             <div className="flex items-center justify-between gap-1">
-              <strong className={stat.badge.variant === "warning" ? "text-2xl text-amber-700" : "text-2xl text-chrome"}>{Number(stat.value).toLocaleString("en-US")}</strong>
+              <strong className={stat.badge.variant === "warning" ? "text-xl text-amber-700" : "text-xl text-chrome"}>{Number(stat.value).toLocaleString("en-US")}</strong>
               <span aria-hidden className="rounded-full bg-cyan-50 px-2 text-cyan-800 group-hover:bg-cyan-200">↖</span>
             </div>
           </Link>

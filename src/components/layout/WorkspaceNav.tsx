@@ -25,7 +25,7 @@ export function WorkspaceNav({ items, mobile = false }: { items: readonly Item[]
       {mobile && <button aria-label="إغلاق القائمة" className="h-9 w-9 rounded-full bg-white/10 text-xl" onClick={() => dialog.current?.close()}>×</button>}
     </div>
     <div className="px-3 pb-2">
-      <input type="search" placeholder="بحث في القائمة…" aria-label="بحث في القائمة" className="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-slate-300 focus:border-cyan-300" value={query} onChange={e=>setQuery(e.target.value)} />
+      <input type="text" placeholder="بحث في القائمة…" aria-label="بحث في القائمة" className="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-slate-300 focus:border-cyan-300" value={query} onChange={e=>setQuery(e.target.value)} />
     </div>
     <nav aria-label="أقسام اللوحة" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 [scrollbar-color:#37536a_transparent] [scrollbar-width:thin]">
       {!matches.length && <p className="p-3 text-sm">لا توجد نتائج</p>}
@@ -47,7 +47,7 @@ export function WorkspaceNav({ items, mobile = false }: { items: readonly Item[]
   </div>;
   if (!mobile) return <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 self-start lg:block xl:w-60 print:hidden">{menu}</aside>;
   return <>
-    <button aria-label="فتح القائمة" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-xl lg:hidden" onClick={()=>dialog.current?.showModal()}>☰</button>
+    <button aria-label="فتح القائمة" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-xl lg:hidden" onClick={() => dialog.current?.showModal()}>☰</button>
     <dialog ref={dialog} aria-label="القائمة" onClick={e=>{if(e.target===e.currentTarget) dialog.current?.close();}}
       className="fixed inset-y-0 right-0 m-0 ml-auto h-dvh max-h-none w-72 overflow-hidden bg-chrome p-0 backdrop:bg-chrome/60">{menu}</dialog>
   </>;

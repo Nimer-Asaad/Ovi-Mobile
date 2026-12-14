@@ -1,11 +1,6 @@
-import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { RepDirectory } from "@/components/reps/RepDirectory";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { AdminTable, AdminTableHead, AdminTableBody, AdminEmptyRow } from "@/components/admin/AdminTable";
-import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
-import { formatCurrencyFromCents } from "@/lib/utils";
+import { prisma } from "@/lib/prisma";
 import { getRepStockStats, getRepStockValueCents } from "@/lib/reps";
 import { requireRole } from "@/lib/auth/guards";
 import { ROLES } from "@/lib/constants";
@@ -31,30 +26,7 @@ export default async function AdminRepsPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title="تعبئة سيارات المندوبين" subtitle="اختر مندوباً لتحميل مخزون سيارة أو طلبية زبون" />
-        <AdminTable>
-          <AdminTableHead>
-            <th className="px-4 py-3 text-start">الاسم</th>
-            <th className="px-4 py-3 text-start">الهاتف</th>
-            <th className="px-4 py-3 text-start"></th>
-          </AdminTableHead>
-          <AdminTableBody>
-            {reps.map((rep) => (
-              <tr key={rep.id}>
-                <td className="px-4 py-3 text-neutral-bg">
-                  {rep.user.name}
-                  <span className="ms-2 text-xs text-neutral-bg/50">{rep.employeeCode}</span>
-                </td>
-                <td className="px-4 py-3 text-neutral-bg/70">{rep.user.phone ?? "—"}</td>
-                <td className="px-4 py-3">
-                  <Link href={`/admin/reps/${rep.id}/assign-stock`}>
-                    <Button size="sm">تعبئة السيارة</Button>
-                  </Link>
-                </td>
-              </tr>
-            ))}
-            {reps.length === 0 && <AdminEmptyRow colSpan={3} message="لا يوجد مندوبون نشطون حالياً" />}
-          </AdminTableBody>
-        </AdminTable>
+        <RepDirectory entries={reps} />
       </div>
     );
   }
@@ -85,47 +57,14 @@ export default async function AdminRepsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="المندوبون" subtitle="مخزون المندوبين المخصص من المستودع الرئيسي" />
 
-      <AdminTable>
-        <AdminTableHead>
-          <th className="px-4 py-3 text-start">الاسم</th>
-          <th className="px-4 py-3 text-start">البريد الإلكتروني</th>
-          <th className="px-4 py-3 text-start">الهاتف</th>
-          <th className="px-4 py-3 text-start">الحالة</th>
-          <th className="px-4 py-3 text-start">إجمالي الوحدات</th>
-          <th className="px-4 py-3 text-start">قيمة المخزون</th>
-          <th className="px-4 py-3 text-start"></th>
-        </AdminTableHead>
-        <AdminTableBody>
-          {rows.map((rep) => (
-            <tr key={rep.id}>
-              <td className="px-4 py-3 text-neutral-bg">
-                {rep.user.name}
-                <span className="ms-2 text-xs text-neutral-bg/50">{rep.employeeCode}</span>
-              </td>
-              <td className="px-4 py-3 text-neutral-bg/70">{rep.user.email}</td>
-              <td className="px-4 py-3 text-neutral-bg/70">{rep.user.phone ?? "—"}</td>
-              <td className="px-4 py-3">
-                <AdminStatusBadge isActive={rep.isActive && rep.user.isActive} />
-              </td>
-              <td className="px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-neutral-bg">{rep.stats.totalUnits}</span>
-                  {rep.stats.lowStockCount > 0 && (
-                    <Badge variant="warning">{rep.stats.lowStockCount} منخفض</Badge>
-                  )}
-                </div>
-              </td>
-              <td className="px-4 py-3 text-neutral-bg/70">{formatCurrencyFromCents(rep.valueCents)}</td>
-              <td className="px-4 py-3">
-                <Link href={`/admin/reps/${rep.id}`} className="text-sm text-gold-champagne hover:underline">
-                  التفاصيل
-                </Link>
-              </td>
-            </tr>
-          ))}
-          {rows.length === 0 && <AdminEmptyRow colSpan={7} message="لا يوجد مندوبون حتى الآن" />}
-        </AdminTableBody>
-      </AdminTable>
+      <RepDirectory entries={rows.map(rep => ({
+        id: rep.id, employeeCode: rep.employeeCode,
+        user: { name: rep.user.name, phone: rep.user.phone, email: rep.user.email },
+        overview: {
+          active: rep.isActive && rep.user.isActive, units: rep.stats.totalUnits,
+          low: rep.stats.lowStockCount, valueCents: rep.valueCents,
+        },
+      }))} />
     </div>
   );
 }

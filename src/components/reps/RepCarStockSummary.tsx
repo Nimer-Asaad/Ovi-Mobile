@@ -17,9 +17,9 @@ export function RepCarStockSummary({
   valueCents,
 }: RepCarStockSummaryProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard label="عدد المنتجات في السيارة" value={String(distinctProducts)} />
-      <StatCard label="إجمالي الكمية في السيارة" value={String(totalUnits)} />
+    <div className={valueCents === undefined ? "grid grid-cols-3 gap-2 sm:gap-4" : "grid grid-cols-2 gap-3 xl:grid-cols-4"}>
+      <StatCard label="المنتجات" value={String(distinctProducts)} />
+      <StatCard label="القطع" value={String(totalUnits)} />
       <StatCard
         label="مخزون منخفض"
         value={String(lowStockCount)}

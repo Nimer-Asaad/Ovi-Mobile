@@ -66,9 +66,9 @@ export default async function RepMerchantsPage({ searchParams }: RepMerchantsPag
           {allMerchants.length === 0 ? "لا يوجد تجار معينون لك بعد" : "لا توجد نتائج مطابقة"}
         </p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-4 xl:grid-cols-2">
           {merchants.map((merchant) => (
-            <div key={merchant.id} className="flex flex-col gap-3 rounded-card border border-navy-soft bg-navy-surface p-4">
+            <div key={merchant.id} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="whitespace-normal break-words text-base font-semibold text-neutral-bg">{merchant.businessName}</p>
@@ -80,14 +80,14 @@ export default async function RepMerchantsPage({ searchParams }: RepMerchantsPag
                 <Badge variant={getMerchantStatusBadgeVariant(merchant.status)}>{getMerchantStatusLabel(merchant.status)}</Badge>
               </div>
 
-              <div className="rounded-card bg-navy-deep/40 px-4 py-3">
+              <div className="rounded-card bg-slate-50 px-4 py-3">
                 <p className="text-xs text-neutral-bg/50">الرصيد المستحق</p>
-                <p className={`text-2xl font-bold ${merchant.balanceCents > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                <p className={`text-2xl font-bold ${merchant.balanceCents > 0 ? "text-rose-700" : "text-emerald-700"}`}>
                   {formatCurrencyFromCents(Math.max(merchant.balanceCents, 0))}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <div className="mt-auto grid grid-cols-2 gap-2">
                 {merchant.status === MERCHANT_STATUSES.APPROVED ? (
                   <LinkButton href={`/rep/sales/new?merchantId=${merchant.id}`} size="sm" className="w-full sm:w-auto">
                     بيع للتاجر

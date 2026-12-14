@@ -78,18 +78,22 @@ export function RepCarProductGrid({
   emptyMessage = "لا يوجد مخزون في السيارة حالياً",
 }: RepCarProductGridProps) {
   const [detailProduct, setDetailProduct] = useState<GroupedProduct | null>(null);
-  const groups = useMemo(() => groupByProduct(items), [items]);
+  const [query, setQuery] = useState("");
+  const groups = useMemo(() => groupByProduct(items).filter(group =>
+    [group.name,group.nameAr,group.sku,...group.lines.map(lineLabel)].join(" ").toLowerCase().includes(query.trim().toLowerCase())
+  ), [items, query]);
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
+      <CardHeader className="flex-wrap">
+        <CardTitle>{title} ({groups.length})</CardTitle>
+        <input type="search" aria-label="بحث في السيارة" placeholder="ابحث بالاسم أو الرمز أو الموديل…" className="h-11 w-full rounded-xl border border-slate-300 px-3 text-sm sm:max-w-sm" value={query} onChange={e => setQuery(e.target.value)} />
       </CardHeader>
       <CardContent>
         {groups.length === 0 ? (
-          <p className="py-6 text-center text-sm text-neutral-bg/50">{emptyMessage}</p>
+          <p className="py-6 text-center text-sm text-neutral-bg/50">{query ? "لا توجد نتائج مطابقة" : emptyMessage}</p>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {groups.map((group) => {
               const hasBreakdown = group.lines.length > 1 || lineLabel(group.lines[0]!) !== null;
               const lowStock = group.totalQuantity < LOW_STOCK_THRESHOLD;
@@ -98,7 +102,7 @@ export function RepCarProductGrid({
                   key={group.productId}
                   type="button"
                   onClick={() => hasBreakdown && setDetailProduct(group)}
-                  className={`flex flex-col overflow-hidden rounded-card border border-navy-soft bg-navy-deep text-start ${hasBreakdown ? "cursor-pointer transition-colors hover:border-gold-champagne/40" : "cursor-default"}`}
+                  className={`flex flex-col overflow-hidden rounded-card border border-navy-soft bg-white text-start shadow-sm ${hasBreakdown ? "cursor-pointer transition-colors hover:border-gold-champagne/40" : "cursor-default"}`}
                 >
                   <div className="relative aspect-square w-full overflow-hidden bg-navy-soft">
                     {group.thumbnailUrl ? (
@@ -117,7 +121,7 @@ export function RepCarProductGrid({
                     </span>
                   </div>
                   <div className="flex flex-1 flex-col gap-1 p-2.5">
-                    <p className="line-clamp-2 text-xs font-medium text-neutral-bg">
+                    <p className="line-clamp-2 text-sm font-bold text-neutral-bg">
                       {group.nameAr ?? group.name}
                     </p>
                     <p className="text-[11px] text-neutral-bg/50">
@@ -181,7 +185,7 @@ export function RepCarProductGrid({
                       className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                     >
                       <span className="text-sm text-neutral-bg/80">{label ?? "بدون تصنيف"}</span>
-                      <span className={`inline-flex min-w-8 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${lowStockLine ? "bg-amber-500/20 text-amber-400" : "bg-chrome/20 text-neutral-bg"}`}>
+                      <span className={`inline-flex min-w-8 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${lowStockLine ? "bg-amber-50 text-amber-800" : "bg-chrome/20 text-neutral-bg"}`}>
                         {line.quantity}
                       </span>
                     </div>

@@ -15,7 +15,7 @@ export function RepCarHero({ subtitle, title = "مخزن السيارة", classN
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-card bg-chrome px-6 py-8 shadow-card md:px-10 md:py-10",
+        "overview relative overflow-hidden rounded-2xl bg-chrome p-5 sm:px-7",
         className,
       )}
     >
@@ -28,14 +28,14 @@ export function RepCarHero({ subtitle, title = "مخزن السيارة", classN
         className="pointer-events-none absolute -bottom-16 -start-16 h-56 w-56 rounded-full bg-gold-light/10 blur-3xl"
       />
 
-      <div className="relative flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-start">
+      <div className="relative flex items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold tracking-wide text-gold-champagne">Ovi Mobile</p>
-          <h2 className="mt-1 text-2xl font-bold text-white md:text-3xl">{title}</h2>
-          <p className="mt-2 max-w-md text-sm text-white/60">{subtitle}</p>
+          <h2 className="mt-1 text-xl font-bold text-white md:text-2xl">{title}</h2>
+          <p className="mt-2 max-w-md text-sm text-slate-200">{subtitle}</p>
         </div>
 
-        <div className="relative w-full max-w-[220px]">
+        <div className="relative hidden w-32 shrink-0 sm:block">
           <RepVanIllustration className="relative z-10 w-full drop-shadow-xl" />
           <div
             aria-hidden="true"

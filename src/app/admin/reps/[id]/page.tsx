@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
@@ -11,7 +10,6 @@ import { StartImpersonationButton } from "@/components/admin/reps/StartImpersona
 import { RepTransactionsPrintForm } from "@/components/admin/reps/RepTransactionsPrintForm";
 import { getBusinessDateIso } from "@/lib/reporting";
 import { getRepStockStats, getRepStockValueCents } from "@/lib/reps";
-import { RepCarHero } from "@/components/reps/RepCarHero";
 import { RepCarStockSummary } from "@/components/reps/RepCarStockSummary";
 import { RepCarProductGrid } from "@/components/reps/RepCarProductGrid";
 import { RepTransferHistory } from "@/components/reps/RepTransferHistory";
@@ -210,33 +208,28 @@ export default async function AdminRepDetailPage({ params }: AdminRepDetailPageP
           <>
             <AdminStatusBadge isActive={rep.isActive && rep.user.isActive} />
             {rep.isActive && rep.user.isActive && <StartImpersonationButton repId={rep.id} repName={rep.user.name} />}
-            <Link href={`/admin/rep-requests?salesRepId=${rep.id}`}>
-              <Button variant="outline">طلبات المندوب</Button>
-            </Link>
-            <Link href={`/admin/reps/${rep.id}/sales/new`}>
-              <Button variant="outline">تسجيل بيع للمندوب</Button>
-            </Link>
-            <Link href={`/admin/reps/${rep.id}/assign-stock`}>
-              <Button>تعبئة مباشرة</Button>
-            </Link>
-            <Link href={`/admin/reps/${rep.id}/return-stock`}>
-              <Button variant="outline">إرجاع من السيارة</Button>
-            </Link>
-            <Link href={`/admin/reps/${rep.id}/inventory-sheet`}>
-              <Button variant="outline">طباعة كشف الجرد</Button>
-            </Link>
-            <LinkButton href={`/admin/reps/${rep.id}/dispatch-note`} target="_blank" variant="outline">
-              إرسالية السيارة
-            </LinkButton>
-            <LinkButton href={`/admin/reps/${rep.id}/merchant-debts`} target="_blank" variant="outline">
-              طباعة مديونية التجار
-            </LinkButton>
-            <RepTransactionsPrintForm repId={rep.id} defaultDate={getBusinessDateIso()} />
           </>
         }
       />
 
-      <RepCarHero subtitle={`مخزون ${rep.user.name} المتنقل — كل ما تم تحميله من المستودع الرئيسي إلى سيارته`} />
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h2 className="mb-3">عمليات السيارة</h2>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <LinkButton href={"/admin/reps/" + rep.id + "/assign-stock"} className="px-1">+ تعبئة السيارة</LinkButton>
+          <LinkButton href={"/admin/reps/" + rep.id + "/return-stock"} variant="outline" className="px-1">إرجاع من السيارة</LinkButton>
+          <LinkButton href={"/admin/reps/" + rep.id + "/sales/new"} variant="secondary" className="px-1">تسجيل بيع</LinkButton>
+          <LinkButton href={"/admin/rep-requests?salesRepId=" + rep.id} variant="secondary" className="px-1">طلبات المندوب</LinkButton>
+        </div>
+        <details className="mt-4 border-t pt-3">
+          <summary className="cursor-pointer text-sm font-bold text-cyan-800">الطباعة والجرد وكشوف الحساب</summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <LinkButton href={"/admin/reps/" + rep.id + "/inventory-sheet"} variant="outline">طباعة كشف الجرد</LinkButton>
+            <LinkButton href={"/admin/reps/" + rep.id + "/dispatch-note"} target="_blank" variant="outline">إرسالية السيارة</LinkButton>
+            <LinkButton href={"/admin/reps/" + rep.id + "/merchant-debts"} target="_blank" variant="outline">طباعة مديونية التجار</LinkButton>
+            <RepTransactionsPrintForm repId={rep.id} defaultDate={getBusinessDateIso()} />
+          </div>
+        </details>
+      </section>
 
       <RepCarStockSummary
         totalUnits={stats.totalUnits}
@@ -245,7 +238,7 @@ export default async function AdminRepDetailPage({ params }: AdminRepDetailPageP
         valueCents={valueCents}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <StatCard label="طلبات مخزون نشطة" value={String(activeRequestCount)} />
         <StatCard label="عدد مبيعات اليوم" value={String(todaySalesCount)} />
       </div>
@@ -258,7 +251,7 @@ export default async function AdminRepDetailPage({ params }: AdminRepDetailPageP
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-neutral-bg/50">البريد الإلكتروني</dt>
-              <dd className="text-neutral-bg">{rep.user.email}</dd>
+              <dd className="break-all text-neutral-bg">{rep.user.email}</dd>
             </div>
             <div>
               <dt className="text-neutral-bg/50">الهاتف</dt>

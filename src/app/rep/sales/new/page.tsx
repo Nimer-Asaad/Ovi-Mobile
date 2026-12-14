@@ -68,9 +68,11 @@ export default async function RepNewSalePage({ searchParams }: RepNewSalePagePro
     : undefined;
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <PageHeader title="بيع مباشر جديد" subtitle="تسجيل عملية بيع من مخزونك الحالي" />
-      <NewSaleForm products={options} customers={customers} customerOrders={customerOrders} initialCustomer={initialCustomer} />
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <NewSaleForm products={options} customers={customers} customerOrders={customerOrders} initialCustomer={initialCustomer} />
+      </div>
     </div>
   );
 }

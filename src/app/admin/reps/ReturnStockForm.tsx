@@ -297,7 +297,7 @@ export function ReturnStockForm({ repId, products }: ReturnStockFormProps) {
   }
 
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-4">
+    <form action={formAction} className="flex w-full max-w-4xl flex-col gap-4 rounded-2xl border bg-white p-4 shadow-sm sm:p-6">
       <input type="hidden" name="returns" value={returnsJson} />
 
       <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث عن منتج لإرجاعه..." aria-label="ابحث عن منتج لإرجاعه" />

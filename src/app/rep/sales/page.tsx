@@ -97,10 +97,10 @@ export default async function RepSalesPage({ searchParams }: RepSalesPageProps) 
       <PageHeader
         title="مبيعاتي ودفعاتي"
         subtitle="سجل المبيعات والدفعات التي قمت بتسجيلها"
-        actions={<LinkButton href="/rep/sales/new">بيع جديد</LinkButton>}
+        actions={<><LinkButton href="/rep/sales/new">+ بيع جديد</LinkButton><LinkButton variant="outline" href="/rep/merchants">التجار والدفعات</LinkButton></>}
       />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="إجمالي المبيعات" value={formatCurrencyFromCents(totals.salesTotalCents)} />
         <StatCard label="إجمالي المردودات" value={formatCurrencyFromCents(returnTotals.returnsTotalCents)} />
         <StatCard label="صافي المبيعات" value={formatCurrencyFromCents(totals.salesTotalCents - returnTotals.returnsTotalCents)} />
@@ -124,7 +124,7 @@ export default async function RepSalesPage({ searchParams }: RepSalesPageProps) 
                 className={cn(
                   "rounded-card border px-4 py-2 text-sm transition-colors",
                   activeTab === tab.value
-                    ? "border-gold-champagne/60 bg-gold-champagne/10 text-gold-champagne"
+                    ? "border-chrome bg-chrome font-bold text-white"
                     : "border-navy-soft text-neutral-bg/70 hover:border-gold-champagne/30",
                 )}
               >

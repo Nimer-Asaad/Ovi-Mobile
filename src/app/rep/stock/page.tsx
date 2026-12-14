@@ -3,7 +3,7 @@ import { requireEffectiveRepresentative } from "@/lib/auth/impersonation";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getRepStockStats } from "@/lib/reps";
-import { RepCarHero } from "@/components/reps/RepCarHero";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { RepCarStockSummary } from "@/components/reps/RepCarStockSummary";
 import { RepCarProductGrid } from "@/components/reps/RepCarProductGrid";
 
@@ -65,9 +65,8 @@ export default async function RepStockPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <PageHeader title="مخزوني" subtitle="المنتجات المخصصة لك حالياً" />
-
-      <RepCarHero subtitle="المنتجات المخصصة لك حالياً — لا يظهر هنا أي سعر تكلفة" />
+      <PageHeader title="مخزون السيارة" subtitle="الكميات المتوفرة حسب المنتج والموديل واللون"
+        actions={<><LinkButton href="/rep/requests/new">+ طلب تزويد</LinkButton><LinkButton href="/rep/movements" variant="outline">سجل الحركات</LinkButton></>} />
 
       {/* No valueCents prop — reps must never see cost-derived stock value. */}
       <RepCarStockSummary

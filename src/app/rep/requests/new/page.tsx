@@ -58,7 +58,9 @@ export default async function NewRepStockRequestPage() {
         subtitle="اختر المنتجات والكميات التي تحتاجها — سيقوم المدير بمراجعة الطلب وتجهيزه"
       />
 
-      <RepStockRequestForm products={options} />
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <RepStockRequestForm products={options} />
+      </div>
     </div>
   );
 }
