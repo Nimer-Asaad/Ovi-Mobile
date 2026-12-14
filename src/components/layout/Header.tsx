@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { VisibilityRefresh } from "@/components/storefront/VisibilityRefresh";
+import { AdminPricePreview } from "@/components/storefront/AdminPricePreview";
+import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { getSession } from "@/lib/auth/session";
 import { getCartEligibility, getCartItemCount } from "@/lib/cart";
 import { getPostLoginRedirect } from "@/lib/auth/redirects";
@@ -101,7 +103,7 @@ export async function Header() {
                 href={accountHref}
                 className="rounded-card border border-gold-champagne/40 px-3 py-1.5 text-xs font-medium text-gold-light transition-colors hover:bg-gold-champagne/15"
               >
-                حسابي
+                {user.role === ROLES.ADMIN ? "لوحة الإدارة" : "حسابي"}
               </Link>
             ) : (
               <>
@@ -127,6 +129,9 @@ export async function Header() {
         </div>
 
         <SearchForm className="pb-3 md:hidden" />
+        {user?.role === ROLES.ADMIN && (
+          <AdminPricePreview wholesale={(await getStorefrontPriceMode(user)) === "wholesale"} />
+        )}
       </div>
 
       <div className="border-t border-navy-soft bg-navy-surface">

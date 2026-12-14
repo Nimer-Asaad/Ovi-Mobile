@@ -37,6 +37,34 @@ const hidden = { id: "p1", sku: "SKU1", name: "Product", nameAr: null, isActive:
 const visible = { ...hidden, id: "p2", isStorefrontVisible: true };
 const policy = load("src/lib/storefront-products.ts");
 const filters = load("src/lib/catalog-filters.ts");
+test("storefront prices follow account approval, with admin-only browsing preview", async () => {
+  const catalog = load("src/lib/catalog-queries.ts", { "@/lib/prisma": {} });
+  let preview = "1";
+  const pricing = load("src/lib/storefront-pricing.ts", {
+    "@/lib/catalog-queries": catalog,
+    "next/headers": { cookies: async () => ({ get: () => ({ value: preview }) }) },
+  });
+  const cart = load("src/lib/cart.ts", { "@/lib/prisma": {}, "@/lib/catalog-queries": catalog });
+  for (const user of [null, { role: "RETAIL_CUSTOMER" }, { role: "ADMIN_ASSISTANT" },
+    ...["PENDING", "REJECTED", "SUSPENDED"].map(merchantStatus => ({ role: "WHOLESALE_MERCHANT", merchantStatus }))]) {
+    assert.equal(await pricing.getStorefrontPriceMode(user), "retail");
+  }
+  const merchant = { role: "WHOLESALE_MERCHANT", merchantStatus: "APPROVED" };
+  const admin = { role: "ADMIN" };
+  assert.equal(await pricing.getStorefrontPriceMode(admin), "wholesale");
+  assert.equal(cart.getCartEligibility(admin), "ineligible");
+  preview = undefined;
+  assert.equal(await pricing.getStorefrontPriceMode(admin), "retail");
+  assert.equal(await pricing.getStorefrontPriceMode(merchant), "wholesale");
+  assert.equal(catalog.getPriceModeForUser(merchant), "wholesale");
+  for (const select of [catalog.PUBLIC_PRODUCT_CARD_SELECT, catalog.PUBLIC_PRODUCT_DETAIL_SELECT]) {
+    assert.equal(select.retailPriceCents, true);
+    assert.equal(select.wholesalePriceCents, undefined);
+  }
+  const redirects = load("src/lib/auth/redirects.ts");
+  assert.equal(redirects.getShopCtaHref(admin), "/products");
+  assert.equal(redirects.getPostLoginRedirect(admin), "/admin");
+});
 const matches = (product, where) => (!where.isActive || product.isActive) && (!where.isStorefrontVisible || product.isStorefrontVisible);
 const base = "0a611e53c55f893c05fc27e1ed139c870e1e238a";
 function unchanged(path) {
@@ -58,7 +86,7 @@ test("5: direct SKU route invokes notFound for both price modes", async () => {
     const page = load("src/app/products/[sku]/page.tsx", {
       "@/lib/prisma": { prisma: { product: { findFirst: async ({ where }) => matches(hidden, where) ? hidden : null } } },
       "@/lib/auth/session": { getSession: async () => ({}) },
-      "@/lib/catalog-queries": { getPriceModeForUser: () => mode },
+      "@/lib/storefront-pricing": { getStorefrontPriceMode: async () => mode },
       "@/lib/cart": { getCartEligibility: () => "eligible" },
       "next/navigation": { notFound: () => { throw Error("NOT_FOUND"); } },
     });
@@ -218,7 +246,7 @@ test("18: recent products excludes hidden items for retail and wholesale", async
   for (const mode of ["retail", "wholesale"]) {
     const route = load("src/app/api/products/recent/route.ts", {
       "@/lib/auth/session": { getSession: async () => ({}) },
-      "@/lib/catalog-queries": { getPriceModeForUser: () => mode },
+      "@/lib/storefront-pricing": { getStorefrontPriceMode: async () => mode },
       "@/lib/prisma": { prisma: { product: { findMany: async ({ where }) => [hidden, visible].filter((product) => matches(product, where)) } } },
     });
     const response = await route.POST(new Request("http://localhost/api/products/recent", { method: "POST", body: JSON.stringify({ ids: [hidden.id, visible.id] }) }));

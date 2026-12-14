@@ -28,17 +28,16 @@ export function getPostLoginRedirect(user: { role: Role; merchantStatus: string 
  * — deliberately distinct from getPostLoginRedirect since a customer or
  * approved merchant clicking "browse products" should land on /products
  * (the actual shopping experience), not their generic account landing
- * page, while admin/rep/pending-merchant keep their normal role redirect. */
+ * page. Admins can browse the catalog in preview mode. */
 export function getShopCtaHref(user: SessionUser | null): string {
   if (!user) return "/login";
 
   switch (user.role) {
     case ROLES.RETAIL_CUSTOMER:
+    case ROLES.ADMIN:
       return "/products";
     case ROLES.WHOLESALE_MERCHANT:
       return user.merchantStatus === MERCHANT_STATUSES.APPROVED ? "/products" : "/merchant/pending";
-    case ROLES.ADMIN:
-      return "/admin";
     case ROLES.ADMIN_ASSISTANT:
       return "/admin/orders";
     case ROLES.SALES_REPRESENTATIVE:

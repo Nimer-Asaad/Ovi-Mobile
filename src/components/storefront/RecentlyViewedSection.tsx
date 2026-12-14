@@ -6,7 +6,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { StorefrontSection } from "@/components/storefront/StorefrontSection";
 import { clearRecentlyViewed, readRecentlyViewedIds } from "@/lib/recently-viewed";
 import type { CartEligibility } from "@/lib/cart";
-import type { MerchantProductCard, PublicProductCard } from "@/lib/catalog-queries";
+import type { MerchantProductCard, PriceMode, PublicProductCard } from "@/lib/catalog-queries";
 
 type RecentProduct = PublicProductCard | MerchantProductCard;
 
@@ -43,8 +43,8 @@ function parseRecentProducts(payload: unknown): RecentProduct[] | null {
   return products;
 }
 
-function loadRecentProducts(ids: string[]): Promise<RecentProduct[]> {
-  const key = ids.join("\u0000");
+function loadRecentProducts(ids: string[], priceMode: PriceMode): Promise<RecentProduct[]> {
+  const key = priceMode + ids.join("\u0000");
   if (recentRequestCache?.key === key) return recentRequestCache.promise;
   const promise = fetch("/api/products/recent", {
     method: "POST",
@@ -61,7 +61,7 @@ function loadRecentProducts(ids: string[]): Promise<RecentProduct[]> {
   return promise;
 }
 
-export function RecentlyViewedSection({ cartEligibility }: { cartEligibility: CartEligibility }) {
+export function RecentlyViewedSection({ cartEligibility, priceMode }: { cartEligibility: CartEligibility; priceMode: PriceMode }) {
   const [products, setProducts] = useState<RecentProduct[]>([]);
   const [revision, setRevision] = useState(0);
 
@@ -75,11 +75,11 @@ export function RecentlyViewedSection({ cartEligibility }: { cartEligibility: Ca
     const ids = readRecentlyViewedIds();
     if (ids.length === 0) return;
     let active = true;
-    void loadRecentProducts(ids).then((recentProducts) => {
-      if (active && recentProducts.length > 0) setProducts(recentProducts);
+    void loadRecentProducts(ids, priceMode).then((recentProducts) => {
+      if (active) setProducts(recentProducts.filter((product) => ("wholesalePriceCents" in product) === (priceMode === "wholesale")));
     });
     return () => { active = false; };
-  }, [revision]);
+  }, [revision, priceMode]);
 
   if (products.length === 0) return null;
 

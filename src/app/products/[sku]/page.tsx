@@ -1,3 +1,4 @@
+import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { STOREFRONT_PRODUCT_WHERE } from "@/lib/storefront-products";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -14,7 +15,6 @@ import { getSession } from "@/lib/auth/session";
 import { getCartEligibility } from "@/lib/cart";
 import { isProductWishlisted } from "@/lib/wishlist";
 import {
-  getPriceModeForUser,
   isWholesalePriced,
   readCatalogPriceCents,
   PUBLIC_PRODUCT_CARD_SELECT,
@@ -37,7 +37,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const { sku } = await params;
 
   const user = await getSession();
-  const priceMode = getPriceModeForUser(user);
+  const priceMode = await getStorefrontPriceMode(user);
   const cartEligibility = getCartEligibility(user);
 
   let product;

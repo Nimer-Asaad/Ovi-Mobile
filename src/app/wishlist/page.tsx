@@ -1,3 +1,4 @@
+import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
@@ -7,7 +8,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { requireUser } from "@/lib/auth/guards";
 import { getCartEligibility } from "@/lib/cart";
-import { getPriceModeForUser } from "@/lib/catalog-queries";
 import { getWishlistPage } from "@/lib/wishlist";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default async function WishlistPage() {
   const user = await requireUser();
-  const priceMode = getPriceModeForUser(user);
+  const priceMode = await getStorefrontPriceMode(user);
   const cartEligibility = getCartEligibility(user);
   const products = await getWishlistPage(user.id, priceMode);
 

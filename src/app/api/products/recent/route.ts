@@ -1,10 +1,10 @@
+import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { STOREFRONT_PRODUCT_WHERE } from "@/lib/storefront-products";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import {
-  getPriceModeForUser,
   MERCHANT_PRODUCT_CARD_SELECT,
   PUBLIC_PRODUCT_CARD_SELECT,
 } from "@/lib/catalog-queries";
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const ids = [...new Set(parsed.data.ids)];
   try {
     const user = await getSession();
-    const priceMode = getPriceModeForUser(user);
+    const priceMode = await getStorefrontPriceMode(user);
     const products = priceMode === "wholesale"
       ? await prisma.product.findMany({
           where: { id: { in: ids }, ...STOREFRONT_PRODUCT_WHERE },

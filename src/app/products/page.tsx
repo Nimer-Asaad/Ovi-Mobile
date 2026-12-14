@@ -1,3 +1,4 @@
+import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,7 +19,6 @@ import { Button } from "@/components/ui/Button";
 import { getSession } from "@/lib/auth/session";
 import { getCartEligibility } from "@/lib/cart";
 import {
-  getPriceModeForUser,
   getActiveCategories,
   getActiveBrands,
   PUBLIC_PRODUCT_CARD_SELECT,
@@ -88,7 +88,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     redirect(buildProductsUrl({ ...params, page: params.page }));
   }
   const user = await getSession();
-  const priceMode = getPriceModeForUser(user);
+  const priceMode = await getStorefrontPriceMode(user);
   const priceField = priceMode === "wholesale" ? "wholesalePriceCents" : "retailPriceCents";
   const where = buildProductWhere(params, priceField);
   const totalCount = await prisma.product.count({ where });

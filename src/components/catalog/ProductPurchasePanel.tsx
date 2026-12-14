@@ -119,7 +119,7 @@ export function ProductPurchasePanel({
 
       <div className="flex items-center gap-3 border-t border-navy-soft pt-4">
         <p className="text-3xl font-semibold text-gold-champagne">{formatCurrencyFromCents(priceCents)}</p>
-        {isWholesale && <Badge variant="gold">سعر الجملة</Badge>}
+        <Badge variant={isWholesale ? "gold" : "neutral"}>{isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
       </div>
 
       {usesVariants && (

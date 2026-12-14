@@ -1,3 +1,4 @@
+import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { STOREFRONT_PRODUCT_WHERE } from "@/lib/storefront-products";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,6 @@ import { getSession } from "@/lib/auth/session";
 import { getShopCtaHref, getPostLoginRedirect } from "@/lib/auth/redirects";
 import { getCartEligibility, getCartItemCount } from "@/lib/cart";
 import {
-  getPriceModeForUser,
   getActiveCategories,
   getActiveBrands,
   PUBLIC_PRODUCT_CARD_SELECT,
@@ -33,7 +33,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const user = await getSession();
-  const priceMode = getPriceModeForUser(user);
+  const priceMode = await getStorefrontPriceMode(user);
   const cartEligibility = getCartEligibility(user);
   const shopCtaHref = getShopCtaHref(user);
 
@@ -136,7 +136,7 @@ export default async function HomePage() {
           </StorefrontSection>
         )}
 
-        <RecentlyViewedSection cartEligibility={cartEligibility} />
+        <RecentlyViewedSection key={priceMode} priceMode={priceMode} cartEligibility={cartEligibility} />
 
         <StorefrontSection>
           <PromotionalBanner />

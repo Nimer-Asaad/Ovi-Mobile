@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { isStorefrontProductAvailable } from "@/lib/storefront-products";
 import { requireCartEligibleUser } from "@/lib/auth/guards";
 import { getCurrentUserCart, getCartTotalCents } from "@/lib/cart";
-import { isWholesalePriced, readCatalogPriceCents } from "@/lib/catalog-queries";
+import { getPriceModeForUser, readCatalogPriceCents } from "@/lib/catalog-queries";
 import { formatCurrencyFromCents } from "@/lib/utils";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -23,6 +23,7 @@ export default async function CheckoutPage() {
     redirect("/cart");
   }
 
+  const isWholesale = getPriceModeForUser(user) === "wholesale";
   const totalCents = getCartTotalCents(cart);
 
   return (
@@ -68,11 +69,9 @@ export default async function CheckoutPage() {
                 );
               })}
 
-              {isWholesalePriced(cart.items[0]?.product ?? { retailPriceCents: 0 }) && (
-                <Badge variant="gold" className="self-start">
-                  أسعار الجملة
-                </Badge>
-              )}
+              <Badge variant={isWholesale ? "gold" : "neutral"} className="self-start">
+                {isWholesale ? "أسعار الجملة" : "أسعار المفرق"}
+              </Badge>
 
               <div className="mt-2 flex items-center justify-between border-t border-navy-soft pt-3">
                 <span className="font-semibold text-neutral-bg">الإجمالي</span>
