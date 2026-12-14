@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VisibilityRefresh } from "@/components/storefront/VisibilityRefresh";
 import { getSession } from "@/lib/auth/session";
 import { getCartEligibility, getCartItemCount } from "@/lib/cart";
 import { getPostLoginRedirect } from "@/lib/auth/redirects";
@@ -49,6 +50,7 @@ export async function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-chrome-border bg-chrome shadow-sm">
+      <VisibilityRefresh />
       <div className="mx-auto max-w-6xl px-4">
         <div className="flex h-16 items-center gap-4">
           <Link href="/" className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90">

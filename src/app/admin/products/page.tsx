@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { AdminProductsSearch, type AdminProductRow } from "@/components/admin/products/AdminProductsSearch";
-import { removeProduct, toggleProductActive, setProductStorefrontVisibility } from "./actions";
+import { removeProduct, toggleProductActive } from "./actions";
 
 export default async function AdminProductsPage() {
   const products = await prisma.product.findMany({
@@ -59,7 +59,6 @@ export default async function AdminProductsPage() {
       isFeatured: product.isFeatured,
       isActive: product.isActive,
       isStorefrontVisible: product.isStorefrontVisible,
-      storefrontAction: setProductStorefrontVisibility.bind(null, product.id, !product.isStorefrontVisible),
       categoryName: product.category?.nameAr ?? product.category?.name ?? null,
       brandName: product.brand?.name ?? null,
       supplierName: product.supplier?.name ?? null,

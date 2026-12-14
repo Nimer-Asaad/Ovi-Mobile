@@ -388,15 +388,19 @@ export async function updateInventoryTrackingMode(
   return { success: "تم تحديث طريقة تتبع المخزون إلى مخزون إجمالي" };
 }
 
-export async function setProductStorefrontVisibility(id: string, visible: boolean): Promise<void> {
+export async function setProductStorefrontVisibility(id: string, visible: boolean): Promise<boolean> {
   await requireRole([ROLES.ADMIN]);
   const input = z.object({ id: z.string().trim().min(1).max(40), visible: z.boolean() }).parse({ id, visible });
-  const product = await prisma.product.findUniqueOrThrow({ where: { id: input.id }, select: { id: true } });
-  await prisma.product.update({ where: { id: product.id }, data: { isStorefrontVisible: input.visible } });
+  const saved = await prisma.product.update({
+    where: { id: input.id },
+    data: { isStorefrontVisible: input.visible },
+    select: { isStorefrontVisible: true },
+  });
   for (const path of ["/admin/products", "/products", "/", "/wishlist", "/cart", "/checkout", "/api/products/recent"]) {
     revalidatePath(path);
   }
   revalidatePath("/products/[sku]", "page");
+  return saved.isStorefrontVisible;
 }
 
 export async function toggleProductActive(id: string): Promise<void> {

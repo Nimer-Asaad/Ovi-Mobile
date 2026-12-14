@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { onVisibilityChange } from "./VisibilityRefresh";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { StorefrontSection } from "@/components/storefront/StorefrontSection";
 import { clearRecentlyViewed, readRecentlyViewedIds } from "@/lib/recently-viewed";
@@ -62,6 +63,13 @@ function loadRecentProducts(ids: string[]): Promise<RecentProduct[]> {
 
 export function RecentlyViewedSection({ cartEligibility }: { cartEligibility: CartEligibility }) {
   const [products, setProducts] = useState<RecentProduct[]>([]);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => onVisibilityChange(() => {
+    recentRequestCache = null;
+    setProducts([]);
+    setRevision((value) => value + 1);
+  }), []);
 
   useEffect(() => {
     const ids = readRecentlyViewedIds();
@@ -71,7 +79,7 @@ export function RecentlyViewedSection({ cartEligibility }: { cartEligibility: Ca
       if (active && recentProducts.length > 0) setProducts(recentProducts);
     });
     return () => { active = false; };
-  }, []);
+  }, [revision]);
 
   if (products.length === 0) return null;
 

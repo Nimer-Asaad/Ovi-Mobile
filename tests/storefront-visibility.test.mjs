@@ -71,7 +71,7 @@ test("6: admin management returns hidden product", async () => {
       assert.equal(args.where, undefined);
       return [{ ...hidden, inventoryItems: [], _count: { orderItems: 1, stockMovements: 0, stockRequestItems: 0, stockReturnItems: 0 } }];
     } } } },
-    "./actions": { removeProduct() {}, toggleProductActive() {}, setProductStorefrontVisibility() {} },
+    "./actions": { removeProduct() {}, toggleProductActive() {} },
   });
   const tree = await page.default();
   assert.equal(tree.props.children[1].props.products[0].isStorefrontVisible, false);
@@ -133,17 +133,57 @@ function adminFixture(role = "ADMIN") {
     "next/cache": { revalidatePath: (...args) => paths.push(args) },
     "next/navigation": {},
     "@/lib/prisma": { prisma: { product: {
-      findUniqueOrThrow: async ({ where }) => { assert.equal(where.id, product.id); return product; },
-      update: async ({ data }) => { updates.push(data); Object.assign(product, data); },
+      update: async ({ where, data, select }) => {
+        assert.equal(where.id, product.id);
+        assert.deepEqual(select, { isStorefrontVisible: true });
+        updates.push(data);
+        Object.assign(product, data);
+        return { isStorefrontVisible: product.isStorefrontVisible };
+      },
     } } },
   });
   return { ...action, product, updates, paths };
 }
+test("admin button hides and restores a product, notifying other tabs only after saving", async () => {
+  const fixture = adminFixture();
+  fixture.product.isStorefrontVisible = true;
+  let notifications = 0;
+  let pending;
+  let fail = false;
+  const { StorefrontToggle } = load("src/components/admin/products/StorefrontToggle.tsx", {
+    react: {
+      useState: (value) => [value, () => {}],
+      useTransition: () => [false, (run) => { pending = run(); }],
+    },
+    "@/app/admin/products/actions": {
+      setProductStorefrontVisibility: async (...args) => {
+        if (fail) throw Error("database unavailable");
+        return fixture.setProductStorefrontVisibility(...args);
+      },
+    },
+    "@/components/storefront/VisibilityRefresh": { notifyVisibilityChange() { notifications++; } },
+  });
+  async function click() {
+    const tree = StorefrontToggle({ id: fixture.product.id, initialVisible: fixture.product.isStorefrontVisible });
+    tree.props.children[1].props.onClick();
+    await pending;
+  }
+  const where = filters.buildProductWhere({ q: hidden.sku }, "retailPriceCents");
+  await click();
+  assert.equal(matches(fixture.product, where), false);
+  await click();
+  assert.equal(matches(fixture.product, where), true);
+  fail = true;
+  await click();
+  assert.equal(matches(fixture.product, where), true);
+  assert.equal(notifications, 2);
+});
+
 for (const [number, target] of [[12, true], [13, false]]) {
   test(`${number}: explicit visibility setter ${!target} → ${target}`, async () => {
     const fixture = adminFixture();
     fixture.product.isStorefrontVisible = !target;
-    await fixture.setProductStorefrontVisibility(hidden.id, target);
+    assert.equal(await fixture.setProductStorefrontVisibility(hidden.id, target), target);
     assert.equal(fixture.product.isStorefrontVisible, target);
     assert.deepEqual(fixture.updates, [{ isStorefrontVisible: target }]);
     assert.ok(fixture.paths.some(([path, type]) => path === "/products/[sku]" && type === "page"));
