@@ -1,3 +1,4 @@
+import { CardCart } from "@/components/cart/CardCart";
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -157,6 +158,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   return (
     <div className="flex min-h-screen flex-col">
       <Header activeCategory={params.category} />
+      <CardCart>
       <main className="flex-1">
         <section className="mx-auto max-w-[1520px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6">
           <nav aria-label="مسار التصفح" className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-500 sm:mb-4">
@@ -220,6 +222,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           )}
         </section>
       </main>
+      </CardCart>
       <Footer />
     </div>
   );

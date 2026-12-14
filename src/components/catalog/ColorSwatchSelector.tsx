@@ -21,7 +21,7 @@ interface ColorSwatchSelectorProps {
 export function ColorSwatchSelector({ colors, selectedColorId, onSelect }: ColorSwatchSelectorProps) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-neutral-bg/80">اللون</span>
+      <span className="text-sm font-bold text-neutral-bg">اللون</span>
       <div className="flex flex-wrap gap-2">
         {colors.map((color) => {
           const isSelected = color.id === selectedColorId;
@@ -29,12 +29,13 @@ export function ColorSwatchSelector({ colors, selectedColorId, onSelect }: Color
             <button
               key={color.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelect(color.id)}
               title={color.nameAr ?? color.name}
               className={cn(
                 "flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors",
                 isSelected
-                  ? "border-gold-champagne bg-gold-champagne/15 text-gold-light"
+                  ? "border-cyan-700 bg-cyan-50 font-bold text-cyan-900"
                   : "border-navy-soft text-neutral-bg/80 hover:border-gold-champagne/40",
               )}
             >

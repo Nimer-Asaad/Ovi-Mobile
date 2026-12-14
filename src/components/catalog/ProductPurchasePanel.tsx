@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Card } from "@/components/ui/Card";
+import { useShopping } from "@/components/cart/ShoppingProvider";
+import { QuantityControl } from "./CardActions";
 import { Badge } from "@/components/ui/Badge";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { ColorSwatchSelector, type ColorSwatchOption } from "@/components/catalog/ColorSwatchSelector";
@@ -51,7 +52,8 @@ export interface ProductPurchasePanelProps {
     color: { id: string; name: string; nameAr: string | null; hexCode: string | null };
   }[];
   cartEligibility: CartEligibility;
-  imageUrl?: string | null;
+  quick?: boolean;
+  description?: string | null;
 }
 
 /** Purchase card — title/meta/price/stock/model/color/cart action. Every
@@ -77,7 +79,8 @@ export function ProductPurchasePanel({
   inventoryTrackingMode,
   deviceColorVariants,
   cartEligibility,
-  imageUrl,
+  quick = false,
+  description,
 }: ProductPurchasePanelProps) {
   const usesDeviceColor = inventoryTrackingMode === "DEVICE_MODEL_COLOR";
   const [selectedColorId, setSelectedColorId] = useState<string | null>(() => colorOptions[0]?.id ?? null);
@@ -105,44 +108,53 @@ export function ProductPurchasePanel({
 
   const effectiveStock = usesVariants ? (selectedVariant?.stock ?? 0) : usesDeviceColor ? (selectedCombo?.stock ?? 0) : totalStock;
 
+  const { lines } = useShopping();
+  const inCart = lines.filter((item) => item.productId === productId);
+  const Title = quick ? "h2" : "h1";
+  const brandId = usesDeviceColor ? selectedDcBrandId : selectedBrandId;
+  const modelId = usesDeviceColor ? selectedDcModelId : selectedModelId;
+  const prompt = !totalStock ? null
+    : (usesVariants || usesDeviceColor) && !brandId ? "اختر ماركة هاتفك"
+    : (usesVariants || usesDeviceColor) && !modelId ? "اختر موديل هاتفك"
+    : usesDeviceColor && !selectedCombo ? "اختر اللون المتوفر للموديل" : null;
   return (
-    <Card className="flex animate-fade-in flex-col gap-4 transition-shadow hover:shadow-lg">
-      {isFeatured && <Badge variant="gold">مميز</Badge>}
-
-      <div>
-        <h1 className="text-2xl font-bold text-neutral-bg">{title}</h1>
-        <p className="mt-1 text-xs text-neutral-bg/40">SKU: {sku}</p>
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+        {isFeatured && <Badge className="border-cyan-200 bg-cyan-50 text-cyan-800">★ مميّز</Badge>}
+        {categoryName && <span>{categoryName}</span>}
+        {brandName && brandName !== "Generic" && <span>· {brandName}</span>}
+        <bdi className="ms-auto font-sans tracking-wide">{sku}</bdi>
+      </div>
+      <Title className="text-xl font-extrabold leading-snug text-neutral-bg sm:text-2xl lg:text-3xl"><bdi>{title}</bdi></Title>
+      {description && <p className="line-clamp-3 text-sm leading-7 text-slate-600">{description}</p>}
+      <div className="flex flex-wrap items-center gap-3 border-y border-navy-soft py-3">
+        <p className="text-3xl font-extrabold text-cyan-800">{formatCurrencyFromCents(priceCents)}</p>
+        <Badge>{isSuperWholesale ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
+        <span className={totalStock > 0 ? "ms-auto text-sm font-bold text-emerald-700" : "ms-auto text-sm font-bold text-rose-700"}>
+          {totalStock > 0 ? "● متوفر" : "غير متوفر حاليًا"}
+        </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-bg/60">
-        {brandName && <span>{brandName}</span>}
-        {categoryName && <Badge variant="neutral">{categoryName}</Badge>}
-      </div>
-
-      <div className="flex items-center gap-3 border-t border-navy-soft pt-4">
-        <p className="text-3xl font-semibold text-gold-champagne">{formatCurrencyFromCents(priceCents)}</p>
-        <Badge variant={isWholesale ? "gold" : "neutral"}>{isSuperWholesale ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
-      </div>
-
-      {usesVariants && (
+      {usesVariants && totalStock > 0 && (
         <div className="space-y-4">
           {!variantReady && <p className="rounded-card border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">هذا المنتج قيد مراجعة وتوزيع المخزون على الموديلات.</p>}
-          <div><p className="mb-2 text-sm text-neutral-bg/70">ماركة الهاتف</p><div className="flex flex-wrap gap-2">{brands.map((brand) => <button key={brand.id} type="button" onClick={() => { setSelectedBrandId(brand.id); setSelectedModelId(null); }} className={`rounded-card border px-3 py-2 text-sm ${selectedBrandId === brand.id ? "border-gold-champagne text-gold-champagne" : "border-navy-soft text-neutral-bg/70"}`}>{brand.nameAr ?? brand.name}</button>)}</div></div>
-          {selectedBrandId && <PhoneModelGrid models={models} selectedModelId={selectedModelId} onSelect={setSelectedModelId} />}
+          <div><p className="mb-2 text-sm font-bold text-neutral-bg">ماركة الهاتف</p><div className="flex flex-wrap gap-2">{brands.map((brand) => <button key={brand.id} aria-pressed={selectedBrandId === brand.id} type="button" onClick={() => { setSelectedBrandId(brand.id); setSelectedModelId(null); }} className={`rounded-xl border px-5 py-2 text-sm font-semibold ${selectedBrandId === brand.id ? "border-chrome bg-chrome font-bold text-white" : "border-navy-soft text-neutral-bg/70"}`}>{brand.nameAr ?? brand.name}</button>)}</div></div>
+          {selectedBrandId && <PhoneModelGrid key={selectedBrandId} models={models} selectedModelId={selectedModelId} onSelect={setSelectedModelId} />}
         </div>
       )}
 
-      {usesDeviceColor && (
+      {usesDeviceColor && totalStock > 0 && (
         <div className="space-y-4">
           <div>
-            <p className="mb-2 text-sm text-neutral-bg/70">الماركة</p>
+            <p className="mb-2 text-sm font-bold text-neutral-bg">ماركة الهاتف</p>
             <div className="flex flex-wrap gap-2">
               {dcBrands.map((brand) => (
                 <button
                   key={brand.id}
+                  aria-pressed={selectedDcBrandId === brand.id}
                   type="button"
                   onClick={() => { setSelectedDcBrandId(brand.id); setSelectedDcModelId(null); setSelectedDcColorId(null); }}
-                  className={`rounded-card border px-3 py-2 text-sm ${selectedDcBrandId === brand.id ? "border-gold-champagne text-gold-champagne" : "border-navy-soft text-neutral-bg/70"}`}
+                  className={`rounded-xl border px-5 py-2 text-sm font-semibold ${selectedDcBrandId === brand.id ? "border-chrome bg-chrome font-bold text-white" : "border-navy-soft text-neutral-bg/70"}`}
                 >
                   {brand.nameAr ?? brand.name}
                 </button>
@@ -151,6 +163,7 @@ export function ProductPurchasePanel({
           </div>
           {selectedDcBrandId && (
             <PhoneModelGrid
+              key={selectedDcBrandId}
               models={dcModels}
               selectedModelId={selectedDcModelId}
               onSelect={(modelId) => { setSelectedDcModelId(modelId); setSelectedDcColorId(null); }}
@@ -174,39 +187,32 @@ export function ProductPurchasePanel({
         <ColorSwatchSelector colors={colorOptions} selectedColorId={selectedColorId} onSelect={setSelectedColorId} />
       )}
 
-      <Badge variant={effectiveStock > 0 ? "success" : "danger"} className="self-start">
-        {effectiveStock > 0 ? "متوفر" : usesDeviceColor && !selectedCombo ? "اختر التركيبة لعرض التوفر" : "غير متوفر حالياً"}
-      </Badge>
-
-      <div className="mt-2">
-        {cartEligibility === "guest" && (
-          <Link
-            href="/login"
-            className="inline-block rounded-card border border-gold-champagne/40 px-4 py-2 text-sm text-gold-dark transition-colors hover:bg-gold-champagne/10"
-          >
-            سجّل الدخول للشراء
-          </Link>
-        )}
-        {cartEligibility === "eligible" &&
-          effectiveStock > 0 &&
-          (!usesVariants || variantReady) &&
-          (!usesVariants || selectedVariant) &&
-          (!usesDeviceColor || selectedCombo) &&
-          (!hasColors || selectedColorId) && (
-          <AddToCartButton
-            productId={productId}
-            colorId={hasColors ? selectedColorId : null}
-            variantId={selectedVariant?.id ?? null}
-            deviceColorVariantId={selectedCombo?.id ?? null}
-            maxQuantity={effectiveStock}
-            showQuantityInput
-            productName={title}
-            productSku={sku}
-            productImageUrl={imageUrl}
-            unitPriceCents={priceCents}
-          />
-        )}
-      </div>
-    </Card>
+      {prompt && <p role="status" className="rounded-xl bg-cyan-50 px-4 py-3 text-sm font-semibold text-cyan-900">{prompt}</p>}
+      {cartEligibility === "guest" && (
+        <Link href="/login" className="rounded-xl bg-chrome px-4 py-3 text-center font-bold text-white">سجّل الدخول للشراء</Link>
+      )}
+      {cartEligibility === "eligible" && effectiveStock > 0 && !prompt && (!hasColors || selectedColorId) && (
+        <AddToCartButton
+          key={[productId, selectedColorId, selectedVariant?.id, selectedCombo?.id].join(":")}
+          productId={productId}
+          colorId={hasColors ? selectedColorId : null}
+          variantId={selectedVariant?.id ?? null}
+          deviceColorVariantId={selectedCombo?.id ?? null}
+          maxQuantity={effectiveStock}
+        />
+      )}
+      {inCart.length > 0 && <div className="space-y-2 border-t border-navy-soft pt-3">
+        <Link href="/cart" className="text-sm font-bold text-cyan-800 underline">في سلّتك</Link>
+        {inCart.map((line) => {
+          const combo = deviceColorVariants.find((v) => v.id === line.deviceColorVariantId);
+          const model = combo?.model ?? variants.find((v) => v.id === line.variantId)?.model;
+          const color = combo?.color ?? colorOptions.find((c) => c.id === line.colorId);
+          return <div key={line.id} className="flex flex-wrap items-center justify-between gap-2">
+            <bdi className="text-sm">{[model?.nameAr || model?.name, color?.nameAr || color?.name].filter(Boolean).join(" · ") || title}</bdi>
+            <QuantityControl line={line} productId={productId} />
+          </div>;
+        })}
+      </div>}
+    </div>
   );
 }

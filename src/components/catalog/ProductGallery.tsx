@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ProductImagePlaceholder } from "@/components/catalog/ProductImagePlaceholder";
 import { cn } from "@/lib/utils";
 
 interface ProductGalleryProps {
   images: { url: string; altText: string | null; mediaType: string }[];
   name: string;
+  compact?: boolean;
 }
 
-export function ProductGallery({ images, name }: ProductGalleryProps) {
+export function ProductGallery({ images, name, compact = false }: ProductGalleryProps) {
+  const swipeX = useRef<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   // Tracks image URLs that failed to load so we can fall back to the design
   // system's placeholder instead of ever showing the browser's broken-image
@@ -27,9 +29,26 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
     setFailedUrls((prev) => new Set(prev).add(url));
   }
 
+  function move(step: number) {
+    setActiveIndex((current) => (current + step + images.length) % images.length);
+  }
+
   return (
-    <div className="flex animate-fade-in flex-col gap-3">
-      <div className="group flex aspect-square w-full items-center justify-center overflow-hidden rounded-card bg-navy-soft">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className={cn("group relative flex w-full items-center justify-center overflow-hidden rounded-2xl bg-slate-50",
+        compact ? "h-[28dvh] md:h-[min(50dvh,450px)]" : "h-[min(78vw,390px)] lg:h-[min(57dvh,590px)]")}
+        onTouchStart={(e) => { swipeX.current = e.touches[0]?.clientX ?? null; }}
+        onTouchEnd={(e) => {
+          const end = e.changedTouches[0]?.clientX;
+          if (end !== undefined && swipeX.current !== null && Math.abs(end - swipeX.current) > 55) move(end > swipeX.current ? 1 : -1);
+          swipeX.current = null;
+        }}>
+        {images.length > 1 && [-1, 1].map((dir) => (
+          <button key={dir} type="button" aria-label={dir === 1 ? "الصورة التالية" : "الصورة السابقة"} onClick={() => move(dir)}
+            className={cn("absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-navy-soft bg-white/95 shadow-sm hover:text-cyan-800", dir === 1 ? "left-2" : "right-2")}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={dir === 1 ? "m15 5-7 7 7 7" : "m9 5 7 7-7 7"} /></svg>
+          </button>
+        ))}
         {activeFailed || !active ? (
           <ProductImagePlaceholder className="h-full w-full" />
         ) : active.mediaType === "VIDEO" ? (
@@ -51,7 +70,7 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
       </div>
 
       {images.length > 1 && (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex gap-2 overflow-x-auto pb-1">
           {images.map((image, index) => {
             const thumbFailed = failedUrls.has(image.url);
             return (
@@ -60,8 +79,9 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
                 type="button"
                 onClick={() => setActiveIndex(index)}
                 aria-current={index === activeIndex}
+                aria-label={"عرض الصورة " + (index + 1)}
                 className={cn(
-                  "relative h-16 w-16 shrink-0 overflow-hidden rounded-card border-2 transition-all hover:opacity-90",
+                  "relative h-14 w-14 shrink-0 sm:h-16 sm:w-16 overflow-hidden rounded-card border-2 transition-all hover:opacity-90",
                   index === activeIndex
                     ? "border-gold-champagne shadow-sm"
                     : "border-navy-soft hover:border-gold-champagne/50",

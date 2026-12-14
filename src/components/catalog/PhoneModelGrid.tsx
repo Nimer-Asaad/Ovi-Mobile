@@ -28,7 +28,7 @@ export function PhoneModelGrid<T extends GroupableModel>({ models, selectedModel
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-neutral-bg/70">الموديل</p>
+        <p className="text-sm font-bold text-neutral-bg">الموديل</p>
       </div>
       <input
         type="text"
@@ -41,10 +41,10 @@ export function PhoneModelGrid<T extends GroupableModel>({ models, selectedModel
       {visibleGroups.length === 0 ? (
         <p className="text-sm text-neutral-bg/50">لا يوجد موديل مطابق للبحث.</p>
       ) : (
-        <div className="space-y-4">
+        <div className="max-h-52 space-y-4 overflow-y-auto overscroll-contain pe-1">
           {visibleGroups.map((group) => (
             <div key={group.label}>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-bg/40">{group.label}</p>
+              {groups.length > 1 && <p className="mb-2 text-xs font-bold text-slate-500">{group.label}</p>}
               {/* auto-fill/minmax sizes columns to the panel's REAL available
                   width (which shrinks at the `lg` breakpoint when the page
                   switches to a 2-column layout) instead of the viewport —
@@ -67,9 +67,9 @@ export function PhoneModelGrid<T extends GroupableModel>({ models, selectedModel
                       aria-pressed={isSelected}
                       onClick={() => onSelect(model.id)}
                       className={cn(
-                        "min-h-10 min-w-0 rounded-card border px-2 py-2 text-sm transition-colors",
+                        "min-h-10 min-w-0 rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors",
                         isSelected
-                          ? "border-gold-champagne bg-gold-champagne/15 text-gold-light"
+                          ? "border-chrome bg-chrome text-white"
                           : "border-navy-soft text-neutral-bg/70 hover:border-gold-champagne/40",
                       )}
                       title={label}

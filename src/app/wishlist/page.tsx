@@ -1,3 +1,4 @@
+import { CardCart } from "@/components/cart/CardCart";
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export default async function WishlistPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
+      <CardCart>
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 py-10">
           <PageHeader as="h1" title="المفضلة" subtitle="منتجاتك المحفوظة للعودة إليها بسهولة" />
@@ -47,6 +49,7 @@ export default async function WishlistPage() {
           )}
         </section>
       </main>
+      </CardCart>
       <Footer />
     </div>
   );

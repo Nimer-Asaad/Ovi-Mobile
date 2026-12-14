@@ -1,3 +1,4 @@
+import { CardCart } from "@/components/cart/CardCart";
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { STOREFRONT_PRODUCT_WHERE } from "@/lib/storefront-products";
 import { ProductShelves } from "@/components/storefront/ProductShelves";
@@ -93,6 +94,7 @@ export default async function HomePage() {
     <div className="flex min-h-screen flex-col">
       <Header />
 
+      <CardCart>
       <main className="flex-1">
         <HeroBanner slides={slides} mode={priceMode} />
         <ProductShelves
@@ -136,6 +138,7 @@ export default async function HomePage() {
           <BrandShowcase brands={brands} />
         </StorefrontSection>
       </main>
+      </CardCart>
 
       <Footer />
     </div>
