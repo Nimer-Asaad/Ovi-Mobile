@@ -3,7 +3,7 @@
 import type { CatalogPath } from "@/lib/product-filter-url";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 
 export interface MobileFilterDrawerProps {
   catalogPath?: CatalogPath;
@@ -79,7 +79,7 @@ export function MobileFilterDrawer({ catalogPath = "/products", activeFilterCoun
               if ((event.target as HTMLElement).closest("a")) setOpen(false);
             }}>{children}</div>
             <div className="border-t border-navy-soft p-4">
-              <Link href={catalogPath} onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-card border border-gold-champagne/45 text-sm font-semibold text-gold-dark">مسح كل الفلاتر</Link>
+              <CatalogLink href={catalogPath} onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-card border border-gold-champagne/45 text-sm font-semibold text-gold-dark">مسح كل الفلاتر</CatalogLink>
             </div>
           </div>
         </>,

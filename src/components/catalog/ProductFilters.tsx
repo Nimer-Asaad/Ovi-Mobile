@@ -1,5 +1,5 @@
 import type { CatalogPath } from "@/lib/product-filter-url";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 import { buildProductsUrl, type ProductSort } from "@/lib/product-filter-url";
 import { cn } from "@/lib/utils";
 import type { StorefrontCategory, StorefrontBrand } from "@/lib/catalog-queries";
@@ -20,9 +20,9 @@ export interface ProductFiltersProps {
 
 function FilterPill({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={cn("shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark", active ? "border-gold-champagne bg-gold-champagne/10 text-gold-dark" : "border-navy-soft text-neutral-bg/70 hover:border-gold-champagne/50 hover:text-neutral-bg")}>
+    <CatalogLink href={href} className={cn("shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark", active ? "border-gold-champagne bg-gold-champagne/10 text-gold-dark" : "border-navy-soft text-neutral-bg/70 hover:border-gold-champagne/50 hover:text-neutral-bg")}>
       {children}
-    </Link>
+    </CatalogLink>
   );
 }
 

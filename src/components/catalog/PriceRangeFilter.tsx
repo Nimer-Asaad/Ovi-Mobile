@@ -1,5 +1,5 @@
 import type { CatalogPath } from "@/lib/product-filter-url";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 import { buildProductsUrl, PRODUCT_SORT_OPTIONS, type ProductSort } from "@/lib/product-filter-url";
 
 export interface PriceRangeFilterProps {
@@ -27,7 +27,7 @@ export function PriceRangeFilter({ catalogPath = "/products", idPrefix, query, c
       {isNew && <input type="hidden" name="isNew" value="1" />}
       <div className="mb-2 flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-neutral-bg">نطاق السعر</h3>
-        {(minPrice || maxPrice) && <Link href={buildProductsUrl(shared)} className="text-xs font-medium text-gold-dark hover:underline">مسح السعر</Link>}
+        {(minPrice || maxPrice) && <CatalogLink href={buildProductsUrl(shared)} className="text-xs font-medium text-gold-dark hover:underline">مسح السعر</CatalogLink>}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-neutral-bg/70" htmlFor={`${idPrefix}-min`}>

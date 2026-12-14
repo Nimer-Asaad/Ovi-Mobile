@@ -1,5 +1,5 @@
 import type { CatalogPath } from "@/lib/product-filter-url";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 
 export interface ProductBreadcrumbsProps {
   catalogPath?: CatalogPath;
@@ -13,19 +13,19 @@ export interface ProductBreadcrumbsProps {
 export function ProductBreadcrumbs({ catalogPath = "/products", category, productTitle }: ProductBreadcrumbsProps) {
   return (
     <nav aria-label="مسار التصفح" className="flex flex-wrap items-center gap-1.5 text-sm text-neutral-bg/50">
-      <Link href={catalogPath === "/rep/products" ? "/rep" : "/"} className="transition-colors hover:text-gold-dark">
+      <CatalogLink href={catalogPath === "/rep/products" ? "/rep" : "/"} className="transition-colors hover:text-gold-dark">
         الرئيسية
-      </Link>
+      </CatalogLink>
       <span aria-hidden="true">/</span>
-      <Link href={catalogPath} className="transition-colors hover:text-gold-dark">
+      <CatalogLink href={catalogPath} className="transition-colors hover:text-gold-dark">
         المنتجات
-      </Link>
+      </CatalogLink>
       {category && (
         <>
           <span aria-hidden="true">/</span>
-          <Link href={`${catalogPath}?category=${category.slug}`} className="transition-colors hover:text-gold-dark">
+          <CatalogLink href={`${catalogPath}?category=${category.slug}`} className="transition-colors hover:text-gold-dark">
             {category.nameAr ?? category.name}
-          </Link>
+          </CatalogLink>
         </>
       )}
       <span aria-hidden="true">/</span>

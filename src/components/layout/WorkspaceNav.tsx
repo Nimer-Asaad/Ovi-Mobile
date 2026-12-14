@@ -36,11 +36,14 @@ export function WorkspaceNav({ items, mobile = false }: { items: readonly Item[]
           <div className="mb-1 mt-4 flex items-center gap-2 px-2 text-xs font-bold text-cyan-300">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={section.path}/></svg>{section.title}
           </div>
-          {links.map(i => <Link key={i.href} href={i.href} aria-current={i === active ? "page" : undefined}
+          {links.map(i => {
+            const ItemLink = i.href === "/rep/products" ? "a" : Link;
+            return <ItemLink key={i.href} href={i.href} aria-current={i === active ? "page" : undefined}
             onClick={() => {dialog.current?.close();setQuery("");}}
             className="my-0.5 flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 aria-[current=page]:bg-cyan-300 aria-[current=page]:text-chrome">
             {i.labelAr}{i === active && <span aria-hidden>‹</span>}
-          </Link>)}
+          </ItemLink>;
+          })}
         </div>;
       })}
     </nav>

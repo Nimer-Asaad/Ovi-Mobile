@@ -1,5 +1,5 @@
 import type { CatalogPath } from "@/lib/product-filter-url";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { CardActions } from "./CardActions";
@@ -69,7 +69,7 @@ export function ProductCard({ catalogPath = "/products", product, catalog = fals
           )}
 
       </CardActions>
-      <Link href={`${catalogPath}/${encodeURIComponent(product.sku)}`} className="flex flex-1 flex-col" aria-label={`عرض ${productTitle}`}>
+      <CatalogLink href={`${catalogPath}/${encodeURIComponent(product.sku)}`} className="flex flex-1 flex-col" aria-label={`عرض ${productTitle}`}>
         <div className="flex flex-1 flex-col px-3 pb-3 pt-3 sm:px-4 sm:pt-4">
           {catalog ? (
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold">
@@ -101,7 +101,7 @@ export function ProductCard({ catalogPath = "/products", product, catalog = fals
             </p>
           </div>
         </div>
-      </Link>
+      </CatalogLink>
     </Card>
   );
 }

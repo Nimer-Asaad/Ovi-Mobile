@@ -2,7 +2,7 @@
 
 import type { CatalogPath } from "@/lib/product-filter-url";
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 import { addToCart, removeCartItem, updateCartItemQuantity } from "@/app/cart/actions";
 import { useShopping, type CartLine } from "@/components/cart/ShoppingProvider";
 import { ProductThumbnail } from "./ProductThumbnail";
@@ -75,12 +75,12 @@ export function CardActions({ catalogPath, id, sku, title, images, options, unav
   return (
     <>
       <div className={catalog ? "relative aspect-square max-h-[290px] w-full overflow-hidden bg-white" : "relative aspect-square w-full overflow-hidden bg-white"}>
-        <Link href={catalogPath + "/" + encodeURIComponent(sku)} aria-label={"صور " + title}
+        <CatalogLink href={catalogPath + "/" + encodeURIComponent(sku)} aria-label={"صور " + title}
           className="block h-full w-full">
           {current ? <ProductThumbnail key={current.url} url={current.url} alt={current.altText || title}
             className={"h-full w-full transition-transform duration-300 hover:scale-105 " + (catalog ? "object-contain p-2" : "object-cover")} />
             : <ProductImagePlaceholder className="h-full w-full" />}
-        </Link>
+        </CatalogLink>
         {children}
       </div>
       <div className="mx-2 flex min-h-12 flex-wrap items-center justify-between gap-1 border-b border-navy-soft py-1 sm:mx-4 sm:py-2">

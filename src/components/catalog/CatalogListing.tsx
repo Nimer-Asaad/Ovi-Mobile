@@ -1,12 +1,11 @@
 import { CardCart } from "@/components/cart/CardCart";
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 import { CategoryIcon } from "@/components/storefront/CategoryIcon";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { LinkButton } from "@/components/ui/LinkButton";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductSearchBar } from "@/components/catalog/ProductSearchBar";
 import { ProductFilters } from "@/components/catalog/ProductFilters";
@@ -125,10 +124,10 @@ export default async function CatalogListing({ searchParams, representative = fa
       <Content className="flex-1">
         <section className={representative ? "pb-8" : "mx-auto max-w-[1520px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6"}>
           <nav aria-label="مسار التصفح" className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-500 sm:mb-4">
-            <Link className="hover:text-gold-dark" href={representative ? "/rep" : "/"}>الرئيسية</Link>
+            <CatalogLink className="hover:text-gold-dark" href={representative ? "/rep" : "/"}>الرئيسية</CatalogLink>
             <span aria-hidden="true">/</span>
             {activeCategory || activeBrand || params.q ? (
-              <Link className="hover:text-gold-dark" href={catalogPath}>كل المنتجات</Link>
+              <CatalogLink className="hover:text-gold-dark" href={catalogPath}>كل المنتجات</CatalogLink>
             ) : <span aria-current="page">كل المنتجات</span>}
           </nav>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -174,7 +173,7 @@ export default async function CatalogListing({ searchParams, representative = fa
               <EmptyState
                 title={hasRestrictiveFilters ? "لا توجد منتجات مطابقة" : "لا توجد منتجات متاحة حاليًا"}
                 message={hasRestrictiveFilters ? "لم نجد منتجات تطابق البحث أو الفلاتر الحالية. جرّب تعديلها أو مسحها." : "سيتم عرض المنتجات هنا عند توفرها."}
-                action={hasRestrictiveFilters && <LinkButton href={catalogPath} variant="outline">مسح الفلاتر</LinkButton>}
+                action={hasRestrictiveFilters && <CatalogLink href={catalogPath} className="rounded-xl border border-cyan-600 px-4 py-2 text-sm font-bold text-cyan-800">مسح الفلاتر</CatalogLink>}
               />
             </div>
           ) : (

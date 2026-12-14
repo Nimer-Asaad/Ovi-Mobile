@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 import { buildProductsUrl, type ProductFilterParams } from "@/lib/product-filter-url";
 
 export interface PaginationProps {
@@ -30,19 +30,19 @@ export function Pagination({ currentPage, totalPages, filters }: PaginationProps
   return (
     <nav aria-label="ترقيم صفحات المنتجات" className="mt-10">
       <div className="flex items-center gap-3 sm:hidden">
-        {currentPage > 1 ? <Link href={buildProductsUrl({ ...filters, page: previous })} aria-label="الصفحة السابقة" className={`${controlClass} flex-1`}>السابق</Link> : <span aria-disabled="true" className={`${disabledClass} flex-1`}>السابق</span>}
+        {currentPage > 1 ? <CatalogLink href={buildProductsUrl({ ...filters, page: previous })} aria-label="الصفحة السابقة" className={`${controlClass} flex-1`}>السابق</CatalogLink> : <span aria-disabled="true" className={`${disabledClass} flex-1`}>السابق</span>}
         <span className="shrink-0 text-sm font-medium text-neutral-bg/65">صفحة {currentPage} من {totalPages}</span>
-        {currentPage < totalPages ? <Link href={buildProductsUrl({ ...filters, page: next })} aria-label="الصفحة التالية" className={`${controlClass} flex-1`}>التالي</Link> : <span aria-disabled="true" className={`${disabledClass} flex-1`}>التالي</span>}
+        {currentPage < totalPages ? <CatalogLink href={buildProductsUrl({ ...filters, page: next })} aria-label="الصفحة التالية" className={`${controlClass} flex-1`}>التالي</CatalogLink> : <span aria-disabled="true" className={`${disabledClass} flex-1`}>التالي</span>}
       </div>
 
       <div className="hidden items-center justify-center gap-2 sm:flex">
-        {currentPage > 1 ? <Link href={buildProductsUrl({ ...filters, page: previous })} aria-label="الصفحة السابقة" className={controlClass}>السابق</Link> : <span aria-disabled="true" className={disabledClass}>السابق</span>}
+        {currentPage > 1 ? <CatalogLink href={buildProductsUrl({ ...filters, page: previous })} aria-label="الصفحة السابقة" className={controlClass}>السابق</CatalogLink> : <span aria-disabled="true" className={disabledClass}>السابق</span>}
         {pageWindow(currentPage, totalPages).map((item) =>
           typeof item === "number" ? (
-            <Link key={item} href={buildProductsUrl({ ...filters, page: item })} aria-current={item === currentPage ? "page" : undefined} className={item === currentPage ? "inline-flex h-10 min-w-10 items-center justify-center rounded-card border border-gold-champagne bg-gold-champagne/12 px-3 text-sm font-bold text-gold-dark" : controlClass}>{item}</Link>
+            <CatalogLink key={item} href={buildProductsUrl({ ...filters, page: item })} aria-current={item === currentPage ? "page" : undefined} className={item === currentPage ? "inline-flex h-10 min-w-10 items-center justify-center rounded-card border border-gold-champagne bg-gold-champagne/12 px-3 text-sm font-bold text-gold-dark" : controlClass}>{item}</CatalogLink>
           ) : <span key={item} aria-hidden="true" className="px-1 text-neutral-bg/40">…</span>,
         )}
-        {currentPage < totalPages ? <Link href={buildProductsUrl({ ...filters, page: next })} aria-label="الصفحة التالية" className={controlClass}>التالي</Link> : <span aria-disabled="true" className={disabledClass}>التالي</span>}
+        {currentPage < totalPages ? <CatalogLink href={buildProductsUrl({ ...filters, page: next })} aria-label="الصفحة التالية" className={controlClass}>التالي</CatalogLink> : <span aria-disabled="true" className={disabledClass}>التالي</span>}
       </div>
     </nav>
   );

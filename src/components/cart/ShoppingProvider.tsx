@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { CatalogLink } from "@/components/catalog/CatalogLink";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { getQuickProduct } from "@/app/products/quick-view";
@@ -57,8 +58,8 @@ function QuickView({ id, close }: { id: string; close: () => void }) {
           <div className="min-w-0 md:sticky md:top-20"><ProductGallery images={data.images} name={data.panel.title} compact /></div>
           <div className="min-w-0">
             <ProductPurchasePanel {...data.panel} quick />
-            <Link href={catalogPath + "/" + encodeURIComponent(data.panel.sku)} onClick={close}
-              className="mt-4 inline-flex text-sm font-semibold text-cyan-800 underline underline-offset-4">عرض صفحة المنتج الكاملة</Link>
+            <CatalogLink href={catalogPath + "/" + encodeURIComponent(data.panel.sku)} onClick={catalogPath === "/products" ? close : undefined}
+              className="mt-4 inline-flex text-sm font-semibold text-cyan-800 underline underline-offset-4">عرض صفحة المنتج الكاملة</CatalogLink>
           </div>
         </div>
       )}

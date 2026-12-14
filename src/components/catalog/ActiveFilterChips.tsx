@@ -1,5 +1,5 @@
 import type { CatalogPath } from "@/lib/product-filter-url";
-import Link from "next/link";
+import { CatalogLink } from "./CatalogLink";
 import { buildProductsUrl, PRODUCT_SORT_OPTIONS, PRODUCT_SORT_LABELS, type ProductSort } from "@/lib/product-filter-url";
 import { formatCurrencyFromCents } from "@/lib/utils";
 
@@ -22,7 +22,7 @@ function RemoveIcon() {
 }
 
 function Chip({ href, children, ariaLabel }: { href: string; children: React.ReactNode; ariaLabel?: string }) {
-  return <Link href={href} aria-label={ariaLabel} className="flex items-center gap-1.5 rounded-full border border-navy-soft bg-navy-surface px-3 py-1 text-xs text-neutral-bg/80 transition-colors hover:border-rose-500/40 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">{children}<RemoveIcon /></Link>;
+  return <CatalogLink href={href} aria-label={ariaLabel} className="flex items-center gap-1.5 rounded-full border border-navy-soft bg-navy-surface px-3 py-1 text-xs text-neutral-bg/80 transition-colors hover:border-rose-500/40 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">{children}<RemoveIcon /></CatalogLink>;
 }
 
 export function ActiveFilterChips({ catalogPath = "/products", query, category, brand, sort, inStock, isNew, minPrice, maxPrice, minPriceCents, maxPriceCents }: ActiveFilterChipsProps) {
@@ -44,7 +44,7 @@ export function ActiveFilterChips({ catalogPath = "/products", query, category, 
       {isNew && <Chip href={buildProductsUrl({ ...shared, isNew: false })}>وصل حديثًا</Chip>}
       {hasPrice && <Chip href={buildProductsUrl({ ...shared, minPrice: undefined, maxPrice: undefined })} ariaLabel={`إزالة فلتر السعر: ${priceLabel}`}>{priceLabel}</Chip>}
       {hasSort && <Chip href={buildProductsUrl({ ...shared, sort: PRODUCT_SORT_OPTIONS.LATEST })}>الترتيب: {PRODUCT_SORT_LABELS[sort]}</Chip>}
-      <Link href={catalogPath} className="text-xs font-medium text-gold-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">مسح الفلاتر</Link>
+      <CatalogLink href={catalogPath} className="text-xs font-medium text-gold-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">مسح الفلاتر</CatalogLink>
     </div>
   );
 }
