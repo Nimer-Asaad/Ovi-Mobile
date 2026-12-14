@@ -43,7 +43,8 @@ export function RepDirectory({ entries }: { entries: Entry[] }) {
             <span>مخزون منخفض<strong className={overview.low ? "mt-1 block text-lg text-amber-700" : "mt-1 block text-lg text-emerald-700"}>{overview.low}</strong></span>
           </div>}
           <div className="flex flex-wrap gap-2">
-            {overview && <LinkButton className="flex-1 whitespace-nowrap" size="sm" variant="secondary" href={"/admin/reps/" + id}>التفاصيل</LinkButton>}
+            {/* Load the complete dynamic detail page on the first tap, even during route prefetch. */}
+            {overview && <a className="inline-flex min-h-9 flex-1 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 px-3 py-1 text-sm font-semibold hover:bg-slate-100" href={"/admin/reps/" + id}>التفاصيل</a>}
             {overview?.active !== false && <LinkButton className="flex-1 whitespace-nowrap" size="sm" href={"/admin/reps/" + id + "/assign-stock"}>+ تعبئة السيارة</LinkButton>}
             {overview && <LinkButton className="flex-1 whitespace-nowrap" variant="outline" size="sm" href={"/admin/reps/" + id + "/return-stock"}>إرجاع</LinkButton>}
           </div>
