@@ -3,9 +3,15 @@ import { MERCHANT_STATUSES, ROLES } from "@/lib/constants";
 import type { Role } from "@/types";
 import type { SessionUser } from "@/lib/auth/session";
 
-/** Single source of truth for "where does this role land after login /
- * when it hits /dashboard directly". */
-export function getPostLoginRedirect(user: { role: Role; merchantStatus: string | null }): string {
+type Account = { role: Role; merchantStatus: string | null };
+
+export function getPostLoginRedirect(user: Account): string {
+  if (user.role === ROLES.RETAIL_CUSTOMER ||
+      (user.role === ROLES.WHOLESALE_MERCHANT && user.merchantStatus === MERCHANT_STATUSES.APPROVED)) return "/";
+  return getAccountHref(user);
+}
+
+export function getAccountHref(user: Account): string {
   switch (user.role) {
     case ROLES.ADMIN:
       return "/admin";

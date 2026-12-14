@@ -1,27 +1,19 @@
 import Link from "next/link";
-import { Card, CardTitle } from "@/components/ui/Card";
 
-const QUICK_ACTIONS = [
-  { href: "/products", title: "المنتجات", description: "تصفح كتالوج المنتجات" },
-  { href: "/cart", title: "السلة", description: "مراجعة سلة التسوق" },
-  { href: "/orders", title: "طلباتي", description: "عرض سجل طلباتك" },
-  { href: "/wishlist", title: "المفضلة", description: "منتجاتك المحفوظة" },
-  { href: "/products", title: "متابعة التسوق", description: "اكتشف المزيد من المنتجات" },
-] as const;
+const actions = [
+  { href: "/orders", title: "طلباتي", path: "M5 3h14v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 5h6" },
+  { href: "/wishlist", title: "المفضلة", path: "M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6z" },
+  { href: "/cart", title: "السلة", path: "M2 3h3l3 13h11l3-10H6m4 14h.1m7 0h.1" },
+];
 
-/** Customer dashboard quick-action grid — every destination is an existing
- * route, no new pages involved. */
 export function CustomerQuickActions() {
-  return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-      {QUICK_ACTIONS.map((action, index) => (
-        <Link key={`${action.href}-${index}`} href={action.href}>
-          <Card className="flex h-full flex-col items-center gap-1 py-6 text-center transition-all hover:-translate-y-0.5 hover:border-gold-champagne/50 hover:shadow-lg">
-            <CardTitle>{action.title}</CardTitle>
-            <p className="text-xs text-neutral-bg/60">{action.description}</p>
-          </Card>
-        </Link>
-      ))}
-    </div>
-  );
+  return <nav aria-label="اختصارات حسابي" className="grid grid-cols-3 gap-2 sm:gap-4">
+    {actions.map(action => <Link key={action.href} href={action.href}
+      className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-sm font-extrabold shadow-sm hover:border-cyan-600 sm:flex-row sm:gap-4 sm:p-5 sm:text-base">
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-cyan-50 text-cyan-800">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={action.path}/></svg>
+      </span>
+      {action.title}<span aria-hidden className="ms-auto hidden text-xl text-slate-500 sm:block">‹</span>
+    </Link>)}
+  </nav>;
 }

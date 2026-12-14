@@ -61,5 +61,5 @@ export async function registerCustomer(
   }
 
   await createSession(userId);
-  redirect("/dashboard");
+  redirect("/");
 }

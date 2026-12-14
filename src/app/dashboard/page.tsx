@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
-import { getPostLoginRedirect } from "@/lib/auth/redirects";
+import { getAccountHref } from "@/lib/auth/redirects";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/constants";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { Button } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -19,13 +19,12 @@ import { getOrderStatusLabel, getOrderStatusBadgeVariant } from "@/lib/order-lab
 // admin/layout.tsx for the full rationale).
 export const dynamic = "force-dynamic";
 
-/** Universal post-login landing spot. Non-customer roles are bounced to
- * their real area; retail customers land on a shopping-focused hub. */
+/** Account details are opened explicitly from the storefront header. */
 export default async function DashboardPage() {
   const user = await requireUser();
 
   if (user.role !== ROLES.RETAIL_CUSTOMER) {
-    redirect(getPostLoginRedirect(user));
+    redirect(getAccountHref(user));
   }
 
   const [fullUser, recentOrders] = await Promise.all([
@@ -45,46 +44,31 @@ export default async function DashboardPage() {
     <div className="flex min-h-screen flex-col">
       <Header />
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10">
-        <section className="animate-fade-in overflow-hidden rounded-card bg-chrome px-6 py-12 text-center shadow-card md:py-16">
-          <p className="mb-2 text-sm font-semibold tracking-wide text-gold-champagne">Ovi Mobile</p>
-          <h1 className="text-2xl font-bold text-white md:text-3xl">مرحباً، {user.name}</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-white/60">
-            تصفح أحدث إكسسوارات الموبايل وأضفها إلى سلتك بسهولة.
-          </p>
-          <div className="mt-6">
-            <Link href="/products">
-              <Button variant="primary" size="lg">
-                ابدأ التسوق
-              </Button>
-            </Link>
-          </div>
-        </section>
-
-        <section className="animate-fade-in">
-          <h2 className="mb-4 text-lg font-semibold text-neutral-bg">إجراءات سريعة</h2>
-          <CustomerQuickActions />
-        </section>
-
-        <section className="grid animate-fade-in grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>معلومات الحساب</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <dl className="grid grid-cols-1 gap-3 text-sm">
+      <main className="customer-area mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-7">
+        <div className="flex items-center justify-between gap-3">
+          <h1>حسابي</h1>
+          <Link href="/" className="text-sm font-bold text-cyan-800">العودة للمتجر ←</Link>
+        </div>
+        <CustomerQuickActions />
+        <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[2fr_3fr]">
+          <Card className="overflow-hidden p-0">
+            <div className="overview flex items-center gap-4 p-6 text-white">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-cyan-200 text-2xl font-black text-chrome" aria-hidden>{user.name.trim().charAt(0)}</span>
+              <div className="min-w-0">
+                <h2 className="break-words text-xl font-bold"><bdi>{fullUser?.name ?? user.name}</bdi></h2>
+                <p className="mt-1 text-sm text-cyan-200">حساب مفرق</p>
+              </div>
+            </div>
+            <CardContent className="p-5">
+              <dl className="grid gap-4 text-sm">
                 <div>
-                  <dt className="text-neutral-bg/50">الاسم</dt>
-                  <dd className="text-neutral-bg">{fullUser?.name ?? user.name}</dd>
-                </div>
-                <div>
-                  <dt className="text-neutral-bg/50">البريد الإلكتروني</dt>
-                  <dd className="text-neutral-bg">{fullUser?.email ?? user.email}</dd>
+                  <dt className="text-slate-600">البريد الإلكتروني</dt>
+                  <dd dir="ltr" className="mt-1 break-all text-right font-semibold text-chrome">{fullUser?.email ?? user.email}</dd>
                 </div>
                 {fullUser?.phone && (
                   <div>
-                    <dt className="text-neutral-bg/50">الهاتف</dt>
-                    <dd className="text-neutral-bg">{fullUser.phone}</dd>
+                    <dt className="text-slate-600">الهاتف</dt>
+                    <dd dir="ltr" className="mt-1 break-all text-right font-semibold text-chrome">{fullUser.phone}</dd>
                   </div>
                 )}
               </dl>
@@ -95,7 +79,7 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle>آخر الطلبات</CardTitle>
               {recentOrders.length > 0 && (
-                <Link href="/orders" className="text-sm font-medium text-gold-dark hover:underline">
+                <Link href="/orders" className="text-sm font-medium text-cyan-800 hover:underline">
                   عرض الكل
                 </Link>
               )}
@@ -106,11 +90,7 @@ export default async function DashboardPage() {
                   title="لا توجد طلبات بعد"
                   message="ابدأ التسوق لترى طلباتك هنا."
                   action={
-                    <Link href="/products">
-                      <Button variant="outline" size="sm">
-                        تصفح المنتجات
-                      </Button>
-                    </Link>
+                    <LinkButton href="/products">تصفّح المنتجات</LinkButton>
                   }
                 />
               ) : (
@@ -119,11 +99,11 @@ export default async function DashboardPage() {
                     <Link
                       key={order.orderNumber}
                       href={`/orders/${order.orderNumber}`}
-                      className="flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0 hover:text-gold-dark"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0 hover:text-gold-dark"
                     >
                       <div>
                         <p className="text-sm text-neutral-bg">{order.orderNumber}</p>
-                        <p className="text-xs text-neutral-bg/50">
+                        <p className="text-xs text-slate-600">
                           {new Date(order.createdAt).toLocaleDateString("ar")}
                         </p>
                       </div>

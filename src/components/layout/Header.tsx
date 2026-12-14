@@ -4,7 +4,7 @@ import { AdminPricePreview } from "@/components/storefront/AdminPricePreview";
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { getSession } from "@/lib/auth/session";
 import { getCartEligibility, getCartItemCount } from "@/lib/cart";
-import { getPostLoginRedirect } from "@/lib/auth/redirects";
+import { getAccountHref } from "@/lib/auth/redirects";
 import { getActiveCategories } from "@/lib/catalog-queries";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { CategoryStrip } from "@/components/storefront/CategoryStrip";
@@ -48,7 +48,7 @@ export async function Header({ activeCategory }: { activeCategory?: string } = {
   const cartCount =
     cartEligibility === "eligible" && user ? await getCartItemCount(user.id) : 0;
   const isCustomer = user?.role === ROLES.RETAIL_CUSTOMER;
-  const accountHref = user ? getPostLoginRedirect(user) : "/login";
+  const accountHref = user ? getAccountHref(user) : "/login";
 
   return (
     <header className="sticky top-0 z-40 border-b border-navy-soft bg-chrome shadow-sm">

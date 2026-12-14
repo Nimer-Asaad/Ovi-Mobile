@@ -455,3 +455,19 @@ test("quick view filters hidden products and returns only the viewer's price", a
     assert.deepEqual(Object.keys(panel).filter(key => key.endsWith("Cents")), ["priceCents"]);
   }
 });
+
+test("sign-in opens the storefront for shoppers while account links keep their own destinations", () => {
+  const redirects = load("src/lib/auth/redirects.ts");
+  for (const [role, merchantStatus, landing, account] of [
+    ["RETAIL_CUSTOMER", null, "/", "/dashboard"],
+    ["WHOLESALE_MERCHANT", "APPROVED", "/", "/merchant"],
+    ["WHOLESALE_MERCHANT", "PENDING", "/merchant/pending", "/merchant/pending"],
+    ["WHOLESALE_MERCHANT", "REJECTED", "/merchant/pending", "/merchant/pending"],
+    ["ADMIN", null, "/admin", "/admin"],
+    ["ADMIN_ASSISTANT", null, "/admin/orders", "/admin/orders"],
+    ["SALES_REPRESENTATIVE", null, "/rep", "/rep"],
+  ]) {
+    assert.equal(redirects.getPostLoginRedirect({ role, merchantStatus }), landing);
+    assert.equal(redirects.getAccountHref({ role, merchantStatus }), account);
+  }
+});

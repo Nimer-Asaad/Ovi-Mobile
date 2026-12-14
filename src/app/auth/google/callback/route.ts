@@ -95,15 +95,17 @@ export async function GET(request: Request) {
     });
 
     await createSession(newUser.id);
-    return NextResponse.redirect(new URL("/dashboard", resolveRequestOrigin(request)));
+    return NextResponse.redirect(new URL("/", resolveRequestOrigin(request)));
   } catch (err) {
     // Concurrent signup created the same email between the lookup above and
     // this create — fall back to a fresh lookup rather than erroring.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      const racedUser = await prisma.user.findUnique({ where: { email: googleUser.email } });
+      const racedUser = await prisma.user.findUnique({ where: { email: googleUser.email }, include: { merchantProfile: true } });
       if (racedUser && racedUser.isActive) {
         await createSession(racedUser.id);
-        return NextResponse.redirect(new URL("/dashboard", resolveRequestOrigin(request)));
+        return NextResponse.redirect(new URL(getPostLoginRedirect({
+          role: racedUser.role as Role, merchantStatus: racedUser.merchantProfile?.status ?? null,
+        }), resolveRequestOrigin(request)));
       }
     }
     console.error("[google-oauth] user create/session failed", {
