@@ -6,12 +6,12 @@ import { Badge } from "@/components/ui/Badge";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 
 /** Reachable by PENDING or REJECTED wholesale merchants. An APPROVED
- * merchant landing here is sent to the real dashboard instead. */
+ * merchant landing here is sent to the storefront instead. */
 export default async function MerchantPendingPage() {
   const user = await requireRole([ROLES.WHOLESALE_MERCHANT]);
 
   if (user.merchantStatus === MERCHANT_STATUSES.APPROVED) {
-    redirect("/merchant");
+    redirect("/");
   }
 
   const isRejected = user.merchantStatus === MERCHANT_STATUSES.REJECTED;

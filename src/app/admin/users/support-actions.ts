@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
 import { startSupport, finishSupport } from "@/lib/auth/support";
-import { getAccountHref } from "@/lib/auth/redirects";
+import { getPostLoginRedirect } from "@/lib/auth/redirects";
 import { ROLES } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { startImpersonationAction } from "@/app/admin/reps/actions";
@@ -22,7 +22,7 @@ export async function enterAccount(id: string, _state: { error?: string }, form:
     return startImpersonationAction(target.salesRepresentativeProfile.id, {}, form);
   }
   await startSupport(admin.id, id, target.role);
-  redirect(getAccountHref({ role: target.role as Role, merchantStatus: target.merchantProfile?.status ?? null }));
+  redirect(getPostLoginRedirect({ role: target.role as Role, merchantStatus: target.merchantProfile?.status ?? null }));
 }
 
 export async function leaveAccount() {

@@ -43,7 +43,7 @@ export default async function MerchantDashboardPage() {
           <h2 className="text-2xl font-bold">أسعار {user.isSuperWholesale ? "جملة الجملة" : "الجملة"}</h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          <LinkButton href="/products">تصفّح المنتجات</LinkButton>
+          <LinkButton href="/">تصفّح المنتجات</LinkButton>
           <LinkButton href="/merchant/orders" variant="secondary">طلباتي</LinkButton>
         </div>
       </section>

@@ -90,7 +90,7 @@ export default async function DashboardPage() {
                   title="لا توجد طلبات بعد"
                   message="ابدأ التسوق لترى طلباتك هنا."
                   action={
-                    <LinkButton href="/products">تصفّح المنتجات</LinkButton>
+                    <LinkButton href="/">تصفّح المنتجات</LinkButton>
                   }
                 />
               ) : (
