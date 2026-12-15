@@ -9,6 +9,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProductImagePlaceholder } from "@/components/catalog/ProductImagePlaceholder";
 import { CartQuantityForm } from "./CartQuantityForm";
@@ -35,9 +36,7 @@ export default async function CartPage() {
             title="سلتك فارغة"
             message="لم تقم بإضافة أي منتجات إلى السلة بعد."
             action={
-              <Link href="/products">
-                <Button>تصفح المنتجات</Button>
-              </Link>
+              <LinkButton href="/">تصفح المنتجات</LinkButton>
             }
           />
         </main>

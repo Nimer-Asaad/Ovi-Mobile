@@ -43,7 +43,7 @@ export default async function WishlistPage() {
                 as="h2"
                 title="لا توجد منتجات في المفضلة"
                 message="احفظ المنتجات التي تعجبك لتعود إليها بسهولة لاحقًا"
-                action={<Link href="/products" className="inline-flex min-h-11 items-center rounded-card bg-gold-champagne px-5 py-2.5 text-sm font-semibold text-navy-deep transition-colors hover:bg-gold-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">تصفح المنتجات</Link>}
+                action={<Link href="/" className="inline-flex min-h-11 items-center rounded-card bg-gold-champagne px-5 py-2.5 text-sm font-semibold text-navy-deep transition-colors hover:bg-gold-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-dark">تصفح المنتجات</Link>}
               />
             </div>
           )}

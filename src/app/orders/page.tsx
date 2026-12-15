@@ -6,7 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatCurrencyFromCents } from "@/lib/utils";
 import {
@@ -50,9 +50,7 @@ export default async function OrdersPage() {
             title="لا توجد طلبات بعد"
             message="لم تقم بأي طلب حتى الآن. تصفح كتالوج المنتجات وابدأ التسوق."
             action={
-              <Link href="/products">
-                <Button variant="outline">تصفح المنتجات</Button>
-              </Link>
+              <LinkButton href="/" variant="outline">تصفح المنتجات</LinkButton>
             }
           />
         ) : (

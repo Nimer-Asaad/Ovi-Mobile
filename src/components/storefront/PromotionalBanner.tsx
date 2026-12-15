@@ -15,7 +15,7 @@ export const DEFAULT_PROMOTIONAL_BANNER: PromotionalBannerContent = {
   eyebrow: "اختيارات تناسب يومك",
   title: "تسوّق كل ما تحتاجه لموبايلك",
   subtitle: "تشكيلة متجددة من الكفرات، الشواحن، السماعات والإكسسوارات",
-  ctaLabel: "تصفح المنتجات",
+  ctaLabel: "عرض كل المنتجات",
   ctaHref: "/products",
   imageSrc: "/home/accessories-promotion.svg",
   imageAlt: "تشكيلة من إكسسوارات الموبايل",
