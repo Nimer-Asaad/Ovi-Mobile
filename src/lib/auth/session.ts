@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { SESSION_COOKIE_NAME, SESSION_TTL_MS, IMPERSONATION_COOKIE_NAME } from "@/lib/auth/session-constants";
+import { supportUser, finishSupport } from "./support";
+import { SUPPORT_COOKIE, SESSION_COOKIE_NAME, SESSION_TTL_MS, IMPERSONATION_COOKIE_NAME } from "@/lib/auth/session-constants";
 import { getRequestContext } from "@/lib/activity";
 import { USER_ACTIVITY_EVENT_TYPES } from "@/lib/constants";
 import type { Role } from "@/types";
@@ -46,6 +47,7 @@ export interface SessionUser {
   /** Only meaningful when role is WHOLESALE_MERCHANT; null otherwise. */
   merchantStatus: string | null;
   isSuperWholesale?: boolean;
+  supportAdminId?: string;
 }
 
 /** Create a DB-backed session row and set the opaque session cookie. Also
@@ -63,6 +65,7 @@ export interface SessionUser {
  * unconditional clear, not reliant on that alone.) */
 export async function createSession(userId: string): Promise<void> {
   const cookieStore = await cookies();
+  if (cookieStore.has(SUPPORT_COOKIE)) await finishSupport();
   cookieStore.delete(IMPERSONATION_COOKIE_NAME);
 
   const session = await prisma.session.create({
@@ -122,6 +125,17 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
     await prisma.user.update({ where: { id: session.user.id }, data: { lastActiveAt: now } }).catch(() => {});
   }
 
+  const token = cookieStore.get(SUPPORT_COOKIE)?.value;
+  if (token) {
+    const target = await supportUser(sessionId, token, session.user);
+    if (!target) return null;
+    return {
+      id: target.id, role: target.role as Role, name: target.name, email: target.email,
+      merchantStatus: target.merchantProfile?.status ?? null,
+      isSuperWholesale: target.merchantProfile?.isSuperWholesale ?? false,
+      supportAdminId: session.user.id,
+    };
+  }
   return {
     id: session.user.id,
     role: session.user.role as Role,
@@ -141,6 +155,7 @@ export async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
   const sessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
+  if (cookieStore.has(SUPPORT_COOKIE)) await finishSupport();
   if (sessionId) {
     const session = await prisma.session
       .findUnique({ where: { id: sessionId }, select: { userId: true } })

@@ -1,11 +1,25 @@
-import { ROLES, REGISTRATION_METHODS, USER_ACTIVITY_EVENT_TYPES, ADMIN_AUDIT_ACTIONS } from "@/lib/constants";
+import { MERCHANT_STATUSES, ROLES, REGISTRATION_METHODS, USER_ACTIVITY_EVENT_TYPES, ADMIN_AUDIT_ACTIONS } from "@/lib/constants";
 import type { BadgeVariant } from "@/components/ui/Badge";
+
+// A management option, never a persisted User.role.
+export const SUPER_WHOLESALE_OPTION = "SUPER_WHOLESALE_MERCHANT";
+
+export function userRoleOption(role: string, profile?: { isSuperWholesale: boolean } | null) {
+  return role === ROLES.WHOLESALE_MERCHANT && profile?.isSuperWholesale ? SUPER_WHOLESALE_OPTION : role;
+}
+
+export function merchantPricingLabel(user: { role: string; isActive: boolean; merchantProfile: { status: string; isSuperWholesale: boolean } | null }) {
+  if (user.role !== ROLES.WHOLESALE_MERCHANT) return null;
+  if (!user.isActive || user.merchantProfile?.status !== MERCHANT_STATUSES.APPROVED) return "أسعار الجملة غير متاحة";
+  return user.merchantProfile.isSuperWholesale ? "أسعار جملة الجملة متاحة" : "أسعار الجملة متاحة";
+}
 
 const ROLE_LABELS: Record<string, string> = {
   [ROLES.ADMIN]: "مدير",
   [ROLES.ADMIN_ASSISTANT]: "مساعد الأدمن",
   [ROLES.SALES_REPRESENTATIVE]: "مندوب مبيعات",
   [ROLES.WHOLESALE_MERCHANT]: "تاجر جملة",
+  [SUPER_WHOLESALE_OPTION]: "تاجر جملة الجملة",
   [ROLES.RETAIL_CUSTOMER]: "عميل تجزئة",
 };
 
@@ -15,6 +29,7 @@ export function getRoleLabel(role: string): string {
 
 export function getRoleBadgeVariant(role: string): BadgeVariant {
   switch (role) {
+    case SUPER_WHOLESALE_OPTION:
     case ROLES.ADMIN:
       return "gold";
     case ROLES.SALES_REPRESENTATIVE:
@@ -60,6 +75,8 @@ export function getActivityEventLabel(type: string): string {
 }
 
 const AUDIT_ACTION_LABELS: Record<string, string> = {
+  [ADMIN_AUDIT_ACTIONS.SUPPORT_STARTED]: "الدخول كالمستخدم",
+  [ADMIN_AUDIT_ACTIONS.SUPPORT_ENDED]: "إنهاء وضع المستخدم",
   [ADMIN_AUDIT_ACTIONS.ROLE_CHANGED]: "تغيير الدور",
   [ADMIN_AUDIT_ACTIONS.ACCOUNT_DISABLED]: "إيقاف الحساب",
   [ADMIN_AUDIT_ACTIONS.ACCOUNT_ENABLED]: "تفعيل الحساب",

@@ -5,7 +5,8 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/guards";
 import { hashPassword } from "@/lib/auth/password";
-import { ROLES, ADMIN_AUDIT_ACTIONS } from "@/lib/constants";
+import { SUPER_WHOLESALE_OPTION, userRoleOption } from "@/lib/user-labels";
+import { ROLES, MERCHANT_STATUSES, ADMIN_AUDIT_ACTIONS } from "@/lib/constants";
 import { changeableRoleSchema } from "@/lib/validation/user";
 import { ensureRepProfile, deactivateRepProfile } from "@/lib/reps";
 
@@ -52,20 +53,25 @@ export async function changeUserRole(
 ): Promise<UserActionState> {
   const admin = await requireRole([ROLES.ADMIN]);
 
-  const parsed = changeableRoleSchema.safeParse(newRole);
+  const superTier = newRole === SUPER_WHOLESALE_OPTION;
+  const parsed = changeableRoleSchema.safeParse(superTier ? ROLES.WHOLESALE_MERCHANT : newRole);
   if (!parsed.success) {
     return { error: "دور غير صالح" };
   }
 
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
-    select: { id: true, role: true, isActive: true },
+    select: { id: true, name: true, role: true, isActive: true, merchantProfile: { select: { status: true, isSuperWholesale: true } } },
   });
   if (!target) {
     return { error: "المستخدم غير موجود" };
   }
 
-  if (target.role === parsed.data) {
+  if (superTier && (!target.isActive || target.role !== ROLES.WHOLESALE_MERCHANT || target.merchantProfile?.status !== MERCHANT_STATUSES.APPROVED)) {
+    return { error: "جملة الجملة متاحة فقط لتاجر معتمد وحسابه مفعّل." };
+  }
+
+  if (userRoleOption(target.role, target.merchantProfile) === newRole && !(parsed.data === ROLES.WHOLESALE_MERCHANT && !target.merchantProfile)) {
     return { error: "المستخدم لديه هذا الدور بالفعل" };
   }
 
@@ -79,8 +85,23 @@ export async function changeUserRole(
     }
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: targetUserId }, data: { role: parsed.data } });
+  const saved = await prisma.$transaction(async (tx) => {
+    const locked = await tx.user.updateMany({
+      where: { id: targetUserId, role: target.role, ...(superTier ? { isActive: true } : {}) },
+      data: { role: parsed.data },
+    });
+    if (!locked.count) return false;
+    if (superTier) {
+      const changed = await tx.merchant.updateMany({
+        where: { userId: targetUserId, status: MERCHANT_STATUSES.APPROVED, isSuperWholesale: false },
+        data: { isSuperWholesale: true },
+      });
+      if (!changed.count) return false;
+    } else if (parsed.data === ROLES.WHOLESALE_MERCHANT && !target.merchantProfile) {
+      await tx.merchant.create({ data: { userId: targetUserId, businessName: target.name, status: MERCHANT_STATUSES.PENDING } });
+    } else if (target.merchantProfile) {
+      await tx.merchant.update({ where: { userId: targetUserId }, data: { isSuperWholesale: false } });
+    }
 
     // Keep the SalesRepresentative table (which the Reps admin page and every
     // rep-facing feature actually read from) in sync with the role change —
@@ -99,8 +120,8 @@ export async function changeUserRole(
         adminUserId: admin.id,
         targetUserId,
         action: ADMIN_AUDIT_ACTIONS.ROLE_CHANGED,
-        oldValue: { role: target.role },
-        newValue: { role: parsed.data },
+        oldValue: { role: target.role, isSuperWholesale: target.merchantProfile?.isSuperWholesale ?? false },
+        newValue: { role: parsed.data, isSuperWholesale: superTier },
       },
     });
 
@@ -115,8 +136,11 @@ export async function changeUserRole(
         },
       });
     }
+    return true;
   });
-
+  if (!saved) return { error: "تغيّرت بيانات الحساب، حدّث الصفحة وحاول مجددًا." };
+  revalidatePath("/admin/merchants");
+  revalidatePath("/admin/super-wholesale");
   revalidateUserPaths(targetUserId);
   revalidatePath("/admin/reps");
 

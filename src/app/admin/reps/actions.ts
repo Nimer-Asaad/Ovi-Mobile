@@ -805,6 +805,7 @@ export async function startImpersonationAction(
   _formData: FormData,
 ): Promise<ImpersonationState> {
   const admin = await requireRole([ROLES.ADMIN]);
+  if (admin.supportAdminId) return { error: "ارجع لحسابك أولًا." };
 
   const rep = await prisma.salesRepresentative.findUnique({
     where: { id: repId },

@@ -1,3 +1,4 @@
+import { RoleChangeForm } from "./[id]/RoleChangeForm";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Input } from "@/components/ui/Input";
@@ -6,12 +7,14 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AdminTable, AdminTableHead, AdminTableBody, AdminEmptyRow } from "@/components/admin/AdminTable";
-import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { UserAvatar } from "@/components/admin/users/UserAvatar";
 import { formatCurrencyFromCents } from "@/lib/utils";
 import { ROLES, REGISTRATION_METHODS, MERCHANT_STATUSES } from "@/lib/constants";
 import {
   getRoleLabel,
+  SUPER_WHOLESALE_OPTION,
+  userRoleOption,
+  merchantPricingLabel,
   getRoleBadgeVariant,
   getRegistrationMethodLabel,
   getRegistrationMethod,
@@ -40,7 +43,7 @@ interface AdminUsersPageProps {
   }>;
 }
 
-const ALLOWED_ROLES: readonly string[] = Object.values(ROLES);
+const ALLOWED_ROLES: readonly string[] = [...Object.values(ROLES), SUPER_WHOLESALE_OPTION];
 const ALLOWED_MERCHANT_STATUSES: readonly string[] = Object.values(MERCHANT_STATUSES);
 const ALLOWED_ACCOUNT_STATUSES = ["active", "inactive"] as const;
 const ALLOWED_REGISTRATION_METHODS: readonly string[] = Object.values(REGISTRATION_METHODS);
@@ -65,12 +68,16 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
   const regMethod = pickAllowed(params.regMethod, ALLOWED_REGISTRATION_METHODS);
   const merchantStatus = pickAllowed(params.merchantStatus, ALLOWED_MERCHANT_STATUSES);
 
+  const reviewing = merchantStatus === MERCHANT_STATUSES.PENDING;
   const where = {
-    ...(role ? { role } : {}),
+    ...(role ? { role: role === SUPER_WHOLESALE_OPTION ? ROLES.WHOLESALE_MERCHANT : role } : {}),
+    ...(role === SUPER_WHOLESALE_OPTION ? { AND: [{ merchantProfile: { isSuperWholesale: true } }] } : {}),
+    ...(role === ROLES.WHOLESALE_MERCHANT ? { AND: [{ OR: [{ merchantProfile: null }, { merchantProfile: { isSuperWholesale: false } }] }] } : {}),
     ...(accountStatus === "active" ? { isActive: true } : {}),
     ...(accountStatus === "inactive" ? { isActive: false } : {}),
     ...(regMethod === REGISTRATION_METHODS.GOOGLE ? { passwordHash: null } : {}),
     ...(regMethod === REGISTRATION_METHODS.EMAIL_PASSWORD ? { passwordHash: { not: null } } : {}),
+    ...(reviewing && !role ? { role: ROLES.WHOLESALE_MERCHANT } : {}),
     ...(merchantStatus ? { merchantProfile: { status: merchantStatus } } : {}),
     ...(trimmedQuery
       ? {
@@ -101,7 +108,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         isActive: true,
         createdAt: true,
         lastLoginAt: true,
-        merchantProfile: { select: { status: true } },
+        merchantProfile: { select: { businessName: true, status: true, isSuperWholesale: true } },
       },
     }),
   ]);
@@ -136,10 +143,11 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="المستخدمون" subtitle={`إدارة حسابات المستخدمين — ${totalCount} مستخدم`} />
+      <PageHeader title={reviewing ? "طلبات اعتماد التجار" : "المستخدمون"} subtitle={reviewing ? "اختر فئة السعر ثم أكّد القرار · " + totalCount + " طلب" : "إدارة الحسابات وصلاحيات الدخول · " + totalCount + " مستخدم"}
+        actions={<Link className="rounded-xl bg-chrome px-4 py-2 text-sm font-bold text-white" href={reviewing ? "/admin/users" : "/admin/users?merchantStatus=PENDING"}>{reviewing ? "كل المستخدمين" : "طلبات الاعتماد"}</Link>} />
 
-      <form method="GET" className="grid grid-cols-1 gap-4 rounded-card border border-navy-soft bg-navy-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="lg:col-span-2">
+      {!reviewing && <form method="GET" className="grid grid-cols-1 gap-4 rounded-card border border-navy-soft bg-navy-surface p-4 sm:grid-cols-2 xl:grid-cols-4 shadow-sm">
+        <div className="xl:col-span-2">
           <Input name="q" label="بحث بالاسم أو البريد أو الهاتف" defaultValue={trimmedQuery ?? ""} />
         </div>
 
@@ -149,6 +157,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           <option value={ROLES.ADMIN_ASSISTANT}>{getRoleLabel(ROLES.ADMIN_ASSISTANT)}</option>
           <option value={ROLES.SALES_REPRESENTATIVE}>{getRoleLabel(ROLES.SALES_REPRESENTATIVE)}</option>
           <option value={ROLES.WHOLESALE_MERCHANT}>{getRoleLabel(ROLES.WHOLESALE_MERCHANT)}</option>
+          <option value={SUPER_WHOLESALE_OPTION}>{getRoleLabel(SUPER_WHOLESALE_OPTION)}</option>
           <option value={ROLES.RETAIL_CUSTOMER}>{getRoleLabel(ROLES.RETAIL_CUSTOMER)}</option>
         </Select>
 
@@ -160,13 +169,13 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           </option>
         </Select>
 
-        <Select name="accountStatus" label="حالة الحساب" defaultValue={params.accountStatus ?? ""}>
+        <Select name="accountStatus" label="دخول الحساب" defaultValue={params.accountStatus ?? ""}>
           <option value="">الكل</option>
-          <option value="active">مفعّل</option>
-          <option value="inactive">متوقف</option>
+          <option value="active">مسموح</option>
+          <option value="inactive">موقوف</option>
         </Select>
 
-        <Select name="merchantStatus" label="حالة التاجر" defaultValue={params.merchantStatus ?? ""}>
+        <Select name="merchantStatus" label="اعتماد التاجر" defaultValue={params.merchantStatus ?? ""}>
           <option value="">الكل</option>
           <option value={MERCHANT_STATUSES.PENDING}>{getMerchantStatusLabel(MERCHANT_STATUSES.PENDING)}</option>
           <option value={MERCHANT_STATUSES.APPROVED}>{getMerchantStatusLabel(MERCHANT_STATUSES.APPROVED)}</option>
@@ -182,21 +191,34 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           ))}
         </Select>
 
-        <div className="flex items-end lg:col-span-2">
+        <div className="flex items-end xl:col-span-2">
           <Button type="submit">تصفية</Button>
+          <Link href="/admin/users" className="ms-4 py-2 text-sm font-bold text-cyan-800">مسح الفلاتر</Link>
         </div>
-      </form>
+      </form>}
 
-      <AdminTable>
+      {reviewing ? <section className="grid gap-4 xl:grid-cols-2">
+        {!users.length && <p className="rounded-xl border bg-white p-6">لا توجد طلبات معلّقة.</p>}
+        {users.map(user => <article key={user.id} className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap justify-between gap-2">
+            <a className="text-lg font-extrabold text-cyan-900 hover:underline" href={"/admin/users/" + user.id}>{user.merchantProfile?.businessName || user.name} ←</a>
+            <Badge variant="warning">قيد المراجعة</Badge>
+          </div>
+          <div className="break-words text-sm leading-7 text-slate-600">
+            <strong>{user.name}</strong> · <bdi>{user.phone || "—"}</bdi>
+            <div className="break-all"><bdi>{user.email}</bdi></div>
+          </div>
+          {user.isActive && user.role === ROLES.WHOLESALE_MERCHANT
+            ? <RoleChangeForm reviewOnly pendingApproval name={user.name} userId={user.id} currentRole={ROLES.WHOLESALE_MERCHANT} canUpgrade={false} missingProfile={false}/>
+            : <p className="text-sm text-amber-800">راجع تفعيل الحساب ودور المستخدم أولًا.</p>}
+        </article>)}
+      </section> : <AdminTable>
         <AdminTableHead>
-          <th className="px-4 py-3 text-start"></th>
-          <th className="px-4 py-3 text-start">الاسم</th>
-          <th className="px-4 py-3 text-start">البريد الإلكتروني</th>
-          <th className="px-4 py-3 text-start">الهاتف</th>
-          <th className="px-4 py-3 text-start">طريقة التسجيل</th>
+          <th className="px-4 py-3 text-start">المستخدم</th>
+          <th className="px-4 py-3 text-start">التواصل والتسجيل</th>
           <th className="px-4 py-3 text-start">الدور</th>
-          <th className="px-4 py-3 text-start">حالة التاجر</th>
-          <th className="px-4 py-3 text-start">حالة الحساب</th>
+          <th className="px-4 py-3 text-start">اعتماد التاجر</th>
+          <th className="px-4 py-3 text-start">دخول الحساب</th>
           <th className="px-4 py-3 text-start">تاريخ التسجيل</th>
           <th className="px-4 py-3 text-start">آخر تسجيل دخول</th>
           <th className="px-4 py-3 text-start">الطلبات</th>
@@ -210,26 +232,29 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
             return (
               <tr key={user.id}>
                 <td className="px-4 py-3">
-                  <UserAvatar name={user.name} avatarUrl={user.avatarUrl} />
+                  <a href={"/admin/users/" + user.id} className="flex items-center gap-2 whitespace-nowrap font-bold text-cyan-900 hover:underline">
+                    <UserAvatar name={user.name} avatarUrl={user.avatarUrl} />{user.name}
+                  </a>
                 </td>
-                <td className="px-4 py-3 text-neutral-bg">{user.name}</td>
-                <td className="px-4 py-3 text-neutral-bg/70">{user.email}</td>
-                <td className="px-4 py-3 text-neutral-bg/70">{user.phone ?? "—"}</td>
-                <td className="px-4 py-3 text-neutral-bg/70">{getRegistrationMethodLabel(registrationMethod)}</td>
-                <td className="px-4 py-3">
-                  <Badge variant={getRoleBadgeVariant(user.role)}>{getRoleLabel(user.role)}</Badge>
+                <td className="px-4 py-3 text-xs leading-6 text-slate-600">
+                  <bdi>{user.email}</bdi>
+                  <p><bdi>{user.phone ?? "—"}</bdi> · {getRegistrationMethodLabel(registrationMethod)}</p>
                 </td>
-                <td className="px-4 py-3">
-                  {user.merchantProfile ? (
+                <td className="whitespace-nowrap px-4 py-3">
+                  <Badge variant={getRoleBadgeVariant(userRoleOption(user.role, user.merchantProfile))}>{getRoleLabel(userRoleOption(user.role, user.merchantProfile))}</Badge>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3">
+                  {user.role === ROLES.WHOLESALE_MERCHANT && user.merchantProfile ? (
                     <Badge variant={getMerchantStatusBadgeVariant(user.merchantProfile.status)}>
                       {getMerchantStatusLabel(user.merchantProfile.status)}
                     </Badge>
                   ) : (
                     <span className="text-neutral-bg/40">—</span>
                   )}
+                  <p className="mt-1 text-xs text-slate-600">{merchantPricingLabel(user)}</p>
                 </td>
-                <td className="px-4 py-3">
-                  <AdminStatusBadge isActive={user.isActive} />
+                <td className="whitespace-nowrap px-4 py-3">
+                  <Badge variant={user.isActive ? "success" : "neutral"}>{user.isActive ? "الدخول متاح" : "الدخول موقوف"}</Badge>
                 </td>
                 <td className="px-4 py-3 text-neutral-bg/70">{new Date(user.createdAt).toLocaleDateString("ar")}</td>
                 <td className="px-4 py-3 text-neutral-bg/70">
@@ -238,16 +263,16 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                 <td className="px-4 py-3 text-neutral-bg/70">{aggregate.count}</td>
                 <td className="px-4 py-3 text-neutral-bg/70">{formatCurrencyFromCents(aggregate.totalCents)}</td>
                 <td className="px-4 py-3">
-                  <Link href={`/admin/users/${user.id}`} className="text-sm text-gold-champagne hover:underline">
+                  <a href={`/admin/users/${user.id}`} className="text-sm font-bold text-cyan-800 hover:underline">
                     التفاصيل
-                  </Link>
+                  </a>
                 </td>
               </tr>
             );
           })}
-          {users.length === 0 && <AdminEmptyRow colSpan={13} message="لا يوجد مستخدمون مطابقون" />}
+          {users.length === 0 && <AdminEmptyRow colSpan={10} message="لا يوجد مستخدمون مطابقون" />}
         </AdminTableBody>
-      </AdminTable>
+      </AdminTable>}
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-4 text-sm text-neutral-bg/70">

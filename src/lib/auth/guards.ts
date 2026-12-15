@@ -20,6 +20,9 @@ export async function requireRole(roles: readonly Role[]): Promise<SessionUser> 
   if (!roles.includes(user.role)) {
     redirect("/dashboard");
   }
+  // Management actions performed while viewing a second admin's account
+  // must keep the real actor for audit logs and self-demotion checks.
+  if (user.supportAdminId && user.role === ROLES.ADMIN) return { ...user, id: user.supportAdminId };
   return user;
 }
 

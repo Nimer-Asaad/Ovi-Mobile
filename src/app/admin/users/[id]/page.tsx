@@ -3,15 +3,18 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { requireRole } from "@/lib/auth/guards";
+import { ROLES, MERCHANT_STATUSES } from "@/lib/constants";
+import { EnterAccount } from "@/components/admin/users/EnterAccount";
 import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminTable, AdminTableHead, AdminTableBody, AdminEmptyRow } from "@/components/admin/AdminTable";
-import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { UserAvatar } from "@/components/admin/users/UserAvatar";
 import { formatCurrencyFromCents } from "@/lib/utils";
 import {
   getRoleLabel,
+  userRoleOption,
+  merchantPricingLabel,
   getRoleBadgeVariant,
   getRegistrationMethodLabel,
   getRegistrationMethod,
@@ -38,6 +41,7 @@ interface DerivedAddress {
 
 export default async function AdminUserDetailPage({ params }: AdminUserDetailPageProps) {
   const { id } = await params;
+  const admin = await requireRole([ROLES.ADMIN]);
 
   const [user, activityEvents] = await Promise.all([
     prisma.user.findUnique({
@@ -55,7 +59,7 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
         updatedAt: true,
         lastLoginAt: true,
         lastActiveAt: true,
-        merchantProfile: { select: { status: true, businessName: true } },
+        merchantProfile: { select: { id: true, isSuperWholesale: true, status: true, businessName: true } },
         cart: {
           select: {
             updatedAt: true,
@@ -153,18 +157,23 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
 
   const registrationMethod = getRegistrationMethod(user.passwordHash);
 
+  const roleOption = userRoleOption(user.role, user.merchantProfile);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={user.name}
-        subtitle={`سجّل في ${new Date(user.createdAt).toLocaleDateString("ar")}`}
-        actions={
-          <>
-            <Badge variant={getRoleBadgeVariant(user.role)}>{getRoleLabel(user.role)}</Badge>
-            <AdminStatusBadge isActive={user.isActive} />
-          </>
-        }
-      />
+      <Link href="/admin/users" className="self-start text-sm font-bold text-cyan-800">→ كل المستخدمين</Link>
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <div className="flex min-w-0 items-center gap-4">
+          <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-extrabold">{user.name}</h1>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Badge variant={getRoleBadgeVariant(roleOption)}>{getRoleLabel(roleOption)}</Badge>
+              <Badge variant={user.isActive ? "success" : "neutral"}>{user.isActive ? "الدخول متاح" : "الدخول موقوف"}</Badge>
+            </div>
+          </div>
+        </div>
+        {user.isActive && !admin.supportAdminId && user.id !== admin.id && <EnterAccount id={user.id} name={user.name} />}
+      </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
@@ -172,17 +181,10 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
             <CardTitle>الملف الشخصي</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 flex items-center gap-4">
-              <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
-              <div>
-                <p className="text-neutral-bg">{user.name}</p>
-                <p className="text-xs text-neutral-bg/50">{user.email}</p>
-              </div>
-            </div>
-            <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&>div]:rounded-xl [&>div]:bg-slate-50 [&>div]:p-3 [&_dd]:mt-1 [&_dd]:break-words [&_dd]:font-semibold">
               <div>
                 <dt className="text-neutral-bg/50">البريد الإلكتروني</dt>
-                <dd className="text-neutral-bg">{user.email}</dd>
+                <dd className="break-all text-neutral-bg">{user.email}</dd>
               </div>
               <div>
                 <dt className="text-neutral-bg/50">الهاتف</dt>
@@ -222,11 +224,13 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-bg/50">الدور</p>
-              <RoleChangeForm userId={user.id} currentRole={user.role} />
+              <RoleChangeForm key={roleOption + user.merchantProfile?.status} name={user.name} userId={user.id} currentRole={roleOption}
+                pendingApproval={user.isActive && user.role === ROLES.WHOLESALE_MERCHANT && user.merchantProfile?.status === MERCHANT_STATUSES.PENDING}
+                missingProfile={!user.merchantProfile}
+                canUpgrade={user.isActive && user.role === ROLES.WHOLESALE_MERCHANT && user.merchantProfile?.status === MERCHANT_STATUSES.APPROVED} />
             </div>
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-bg/50">حالة الحساب</p>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-bg/50">دخول الحساب</p>
               <AccountStatusToggle userId={user.id} isActive={user.isActive} />
             </div>
             <div>
@@ -235,20 +239,21 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
             </div>
             {user.merchantProfile && (
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-bg/50">حالة التاجر</p>
+                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-bg/50">اعتماد التاجر</p>
                 <Badge variant={getMerchantStatusBadgeVariant(user.merchantProfile.status)}>
                   {getMerchantStatusLabel(user.merchantProfile.status)}
                 </Badge>
-                <Link href="/admin/merchants" className="ms-3 text-xs text-gold-champagne hover:underline">
-                  إدارة حالة التاجر من صفحة التجار
+                <Link href={`/admin/merchants/${user.merchantProfile.id}`} className="ms-3 text-sm text-cyan-800 hover:underline">
+                  إدارة اعتماد التاجر ←
                 </Link>
+                <p className="mt-2 text-sm font-bold text-slate-700">{merchantPricingLabel(user)}</p>
               </div>
             )}
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <StatCard label="عدد الطلبات" value={String(ordersCount)} />
         <StatCard label="إجمالي الإنفاق" value={formatCurrencyFromCents(lifetimeSpendingCents)} />
         <StatCard label="آخر عملية شراء" value={lastPurchaseAt ? new Date(lastPurchaseAt).toLocaleDateString("ar") : "لا يوجد"} />

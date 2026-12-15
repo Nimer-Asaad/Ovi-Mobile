@@ -13,3 +13,5 @@ export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
  * runtime import cycle (impersonation.ts -> guards.ts -> session.ts). Both
  * modules import this one name from this single leaf file instead. */
 export const IMPERSONATION_COOKIE_NAME = "ovi_impersonation_rep_id";
+
+export const SUPPORT_COOKIE = "ovi_support";

@@ -1,6 +1,7 @@
 import { WorkspaceNav } from "./WorkspaceNav";
 import { ADMIN_NAV_ITEMS, ADMIN_ASSISTANT_NAV_ITEMS, ROLES } from "@/lib/constants";
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { ReviewBell } from "@/components/admin/users/ReviewBell";
 import Link from "next/link";
 
 export function AdminTopbar({ title, role }: { title: string; role: string }) {
@@ -8,7 +9,8 @@ export function AdminTopbar({ title, role }: { title: string; role: string }) {
     <WorkspaceNav mobile items={role === ROLES.ADMIN_ASSISTANT ? ADMIN_ASSISTANT_NAV_ITEMS : ADMIN_NAV_ITEMS} />
     <p className="me-auto hidden text-base font-extrabold text-chrome sm:block">{title}</p>
     <span className="me-auto text-sm font-bold sm:hidden">Ovi</span>
-    {role === ROLES.ADMIN && <Link href="/" className="rounded-xl bg-chrome px-3 py-2 text-sm font-bold text-white hover:bg-cyan-800">تصفّح المتجر ↗</Link>}
+    {role === ROLES.ADMIN && <ReviewBell />}
+    {role === ROLES.ADMIN && <Link href="/" className="rounded-xl bg-chrome px-3 py-2 text-sm font-bold text-white hover:bg-cyan-800"><span className="hidden sm:inline">تصفّح </span>المتجر ↗</Link>}
     <LogoutButton className="border-slate-200 text-slate-700 hover:bg-slate-100" />
   </header>;
 }
