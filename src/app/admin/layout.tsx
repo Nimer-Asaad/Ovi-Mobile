@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+import { AdminTheme } from "@/components/layout/AdminTheme";
+import "./theme.css";
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { AdminTopbar } from "@/components/layout/AdminTopbar";
 import { requireRole } from "@/lib/auth/guards";
@@ -32,13 +35,16 @@ export default async function AdminLayout({
 }>) {
   const user = await requireRole([ROLES.ADMIN, ROLES.ADMIN_ASSISTANT]);
 
+  const preference = "ovi_theme_" + encodeURIComponent(user.id);
+  const mode = (await cookies()).get(preference)?.value;
+  const dark = mode ? mode === "dark" : user.role === ROLES.ADMIN;
   return (
-    <div className="flex min-h-screen bg-navy-deep print:bg-white">
+    <AdminTheme key={preference} preference={preference} initialDark={dark}>
       <AdminSidebar role={user.role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminTopbar title={user.role === ROLES.ADMIN_ASSISTANT ? "لوحة مساعد الأدمن" : "لوحة تحكم المدير"} role={user.role} />
         <main className="workspace min-w-0 flex-1 p-3 sm:p-5 xl:p-7 print:p-0">{children}</main>
       </div>
-    </div>
+    </AdminTheme>
   );
 }

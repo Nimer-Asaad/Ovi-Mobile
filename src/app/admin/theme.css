@@ -1,0 +1,56 @@
+/* Keep the storefront, rep workspace and printed documents independent. */
+@media screen {
+  .admin-night.bg-navy-deep {
+    color-scheme: dark;
+    --panel: #162536;
+    --raised: #21364a;
+    --line: #33495d;
+    --ink: #e3edf5;
+    --muted: #afc2d3;
+    --accent: #61d8e9;
+    background: #0c1622;
+    color: var(--ink);
+    scrollbar-color: #48657b #101d2b;
+  }
+  .admin-night main.workspace {
+    background: linear-gradient(165deg, #102737, transparent 26rem), #0c1622;
+  }
+  .admin-night header.sticky { background: #101e2ded; border-color: var(--line); }
+  .admin-night :is(.bg-white,.bg-navy-surface,.shadow-card,dialog:not(.bg-chrome)) {
+    background-color: var(--panel);
+    color: var(--ink);
+  }
+  .admin-night :is(.bg-navy-deep,.bg-neutral-50,.bg-slate-50,.bg-gray-50) { background-color: #101e2d; }
+  .admin-night :is(.bg-neutral-100,.bg-slate-100,.bg-gray-100,.bg-navy-soft,[class*=" bg-navy-soft/"]) { background-color: var(--raised); }
+  .admin-night :is(.border-navy-soft,.border-neutral-200,.border-slate-200,.border-slate-100,.border-gray-200,.border-neutral-100),
+  .admin-night [class*="divide-"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--line); }
+  .admin-night :is(.text-neutral-bg,.text-neutral-900,.text-neutral-800,.text-slate-900,.text-slate-800,.text-gray-900,.text-chrome) { color: var(--ink); }
+  .admin-night :is([class*="text-neutral-bg/"],.text-neutral-500,.text-neutral-400,.text-neutral-600,.text-neutral-700,.text-slate-400,.text-slate-500,.text-slate-600,.text-slate-700,.text-gray-500,.stat-tile h3) { color: var(--muted); }
+  .admin-night :is(.text-gold-champagne,.text-gold-dark,.text-cyan-700,.text-cyan-800,.text-cyan-900,.text-cyan-950) { color: var(--accent); }
+  .admin-night :is(.text-emerald-500,.text-emerald-600,.text-emerald-700,.text-emerald-800,.text-green-700) { color: #6ee3b6; }
+  .admin-night :is(.text-rose-500,.text-rose-600,.text-rose-700,.text-rose-800,.text-red-600,.text-red-700) { color: #ff9cae; }
+  .admin-night :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900) { color: #ffd088; }
+  .admin-night .bg-amber-50 { background-color: #423321; }
+  .admin-night :is(.bg-rose-50,.bg-red-50) { background-color: #432637; }
+  .admin-night .bg-emerald-50 { background-color: #103933; }
+  .admin-night :is(.bg-cyan-50,.bg-cyan-100) { background-color: #113f4d; }
+  .admin-night :is(.bg-gold-champagne,.bg-cyan-300) { color: #061926; }
+  .admin-night .workspace :is(input:not([type=radio],[type=checkbox],[type=color],[type=range]),textarea,select) {
+    background-color: #0d1b2b;
+    color: var(--ink);
+    border-color: #415a72;
+    accent-color: var(--accent);
+  }
+  .admin-night .workspace ::placeholder { color: #93a9bf; }
+  .admin-night .workspace :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .admin-night .workspace .stat-tile { border-top-color: #27798c; }
+  .admin-night .workspace .shadow-card { box-shadow: 0 4px 18px #050e181f; }
+  .admin-night .data-grid { scrollbar-color: #48657b #101d2b; }
+  .admin-night .workspace th { background: var(--raised); color: var(--ink); }
+  .admin-night .workspace tbody tr:hover,
+  .admin-night :is(.hover\:bg-cyan-50,.hover\:bg-slate-50,.hover\:bg-neutral-50,.hover\:bg-navy-soft\/50,.hover\:bg-navy-soft\/60):hover { background: #1b3b4b; }
+  .admin-night .recharts-cartesian-axis-tick text { fill: var(--muted); }
+  .admin-night .recharts-cartesian-grid line { stroke: var(--line); }
+  .admin-night .recharts-tooltip-cursor { fill: #6bbed51c; }
+  .admin-night .recharts-default-tooltip { background: var(--raised) !important; border-color: var(--line) !important; color: var(--ink) !important; }
+}
