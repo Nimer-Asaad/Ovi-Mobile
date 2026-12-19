@@ -6,7 +6,7 @@ import type { ProductPurchasePanelProps } from "@/components/catalog/ProductPurc
 
 type Product = PublicProductDetail | MerchantProductDetail | Prisma.ProductGetPayload<{ select: typeof SUPER_PRODUCT_DETAIL_SELECT }>;
 
-export function productPanel(product: Product, cartEligibility: CartEligibility): ProductPurchasePanelProps {
+export function productPanel(product: Product, cartEligibility: CartEligibility, showRepPrices = false): ProductPurchasePanelProps {
   const plainTotalStock = product.inventoryItems.filter((item) => !item.variantId && !item.deviceColorVariantId).reduce((sum, item) => sum + item.quantity, 0);
   // Colors carry no stock — they're a pure preference pick-list, never a
   // stock dimension (see the InventoryItem doc comment in schema.prisma).
@@ -55,7 +55,7 @@ export function productPanel(product: Product, cartEligibility: CartEligibility)
   const brandName = product.brand?.name ?? null;
 
   return {
-    ...("wholesalePriceCents" in product && "retailPriceCents" in product && typeof product.retailPriceCents === "number" ? { repRetailCents: product.retailPriceCents } : {}),
+    ...(showRepPrices && "wholesalePriceCents" in product && "retailPriceCents" in product && typeof product.retailPriceCents === "number" ? { repRetailCents: product.retailPriceCents } : {}),
     productId: product.id, title, sku: product.sku, categoryName, brandName, priceCents, isWholesale,
     isSuperWholesale: "superWholesalePriceCents" in product, isFeatured: product.isFeatured, totalStock,
     colorOptions, variantMode: product.variantMode, variantAllocationStatus: product.variantAllocationStatus,

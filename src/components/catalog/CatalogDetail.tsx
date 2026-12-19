@@ -67,7 +67,7 @@ export default async function CatalogDetail({ params, representative = false }: 
 
   if (!product) notFound();
 
-  const panel = productPanel(product, cartEligibility);
+  const panel = productPanel(product, cartEligibility, preference?.mode === "both");
   const { title, categoryName, brandName, totalStock } = panel;
 
   const relatedProductsQuery = product.categoryId

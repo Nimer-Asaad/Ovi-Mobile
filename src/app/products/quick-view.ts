@@ -20,7 +20,7 @@ export async function getQuickProduct(id: string, representative = false) {
     : await prisma.product.findFirst({ where, select: mode === "superWholesale" ? SUPER_PRODUCT_DETAIL_SELECT : preference?.mode === "both" ? { ...MERCHANT_PRODUCT_DETAIL_SELECT, retailPriceCents: true } : MERCHANT_PRODUCT_DETAIL_SELECT });
   if (!product) return null;
   return {
-    panel: productPanel(product, getCartEligibility(user)),
+    panel: productPanel(product, getCartEligibility(user), preference?.mode === "both"),
     images: product.images,
   };
 }

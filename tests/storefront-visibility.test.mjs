@@ -148,6 +148,7 @@ for (const [number, product, price, expected] of [[2, visible, "retailPriceCents
 test("5: direct SKU route invokes notFound for both price modes", async () => {
   for (const mode of ["retail", "wholesale"]) {
     const page = load("src/components/catalog/CatalogDetail.tsx", {
+      "@/lib/rep-catalog-price": { repCatalogPrice: async () => ({ mode }) },
       "@/lib/prisma": { prisma: { product: { findFirst: async ({ where }) => matches(hidden, where) ? hidden : null } } },
       "@/lib/auth/session": { getSession: async () => ({}) },
       "@/lib/storefront-pricing": { getStorefrontPriceMode: async () => mode },
