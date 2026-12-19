@@ -125,7 +125,7 @@ export default async function RepMerchantDetailPage({ params }: RepMerchantDetai
         </LinkButton>
       </div>
 
-      <Card id="payment">
+      <Card id="payment" className="scroll-mt-20">
         <CardHeader>
           <CardTitle>تسجيل دفعة</CardTitle>
         </CardHeader>

@@ -11,7 +11,7 @@ import { getMerchantStatusLabel, getMerchantStatusBadgeVariant } from "@/lib/mer
 import { getMerchantsForRep, getRepMerchantRegions } from "@/lib/rep-merchants";
 
 interface RepMerchantsPageProps {
-  searchParams: Promise<{ region?: string; q?: string }>;
+  searchParams: Promise<{ region?: string; q?: string; payment?: string }>;
 }
 
 /** Merchants assigned to the signed-in rep (Merchant.assignedRepId) — see
@@ -24,7 +24,7 @@ interface RepMerchantsPageProps {
  * search+filter page in this app. */
 export default async function RepMerchantsPage({ searchParams }: RepMerchantsPageProps) {
   const effectiveRep = await requireEffectiveRepresentative();
-  const { region, q } = await searchParams;
+  const { region, q, payment } = await searchParams;
   const trimmedQuery = q?.trim().toLowerCase();
 
   const [allMerchants, regions] = await Promise.all([
@@ -40,9 +40,10 @@ export default async function RepMerchantsPage({ searchParams }: RepMerchantsPag
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="التجار" subtitle="التجار المعينون لك — بيع، تسجيل دفعة، أو مراجعة كشف الحساب" />
+      {payment === "1" ? <PageHeader title="تسجيل دفعة" subtitle="اختر التاجر لتسجيل المبلغ والخصم" /> : <PageHeader title="التجار" subtitle="التجار المعينون لك — بيع، تسجيل دفعة، أو مراجعة كشف الحساب" />}
 
       <form method="GET" className="grid grid-cols-1 gap-3 rounded-card border border-navy-soft bg-navy-surface p-4 sm:grid-cols-3">
+        {payment === "1" && <input type="hidden" name="payment" value="1" />}
         <Input name="q" label="ابحث بالاسم أو الهاتف" defaultValue={q ?? ""} placeholder="اسم التاجر أو رقم الهاتف..." />
         {regions.length > 0 && (
           <Select name="region" label="المنطقة" defaultValue={region ?? ""}>
@@ -68,6 +69,10 @@ export default async function RepMerchantsPage({ searchParams }: RepMerchantsPag
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {merchants.map((merchant) => (
+            payment === "1" ? <LinkButton key={merchant.id} variant="secondary" href={`/rep/merchants/${merchant.id}#payment`} className="h-auto justify-between gap-3 p-4 text-start">
+              <span className="min-w-0 break-words">{merchant.businessName}<small className="block font-medium text-slate-600">{merchant.phone}</small></span>
+              <span className="shrink-0 text-cyan-800">{formatCurrencyFromCents(Math.max(merchant.balanceCents, 0))} ←</span>
+            </LinkButton> :
             <div key={merchant.id} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

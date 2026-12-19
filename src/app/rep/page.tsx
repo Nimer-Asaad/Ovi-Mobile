@@ -7,16 +7,14 @@ import { StatCard } from "@/components/ui/StatCard";
 import { getRepStockStats } from "@/lib/reps";
 import { getMovementTypeLabel, getMovementTypeBadgeVariant } from "@/lib/inventory-labels";
 import { formatCurrencyFromCents } from "@/lib/utils";
-import { ORDER_SOURCES } from "@/lib/constants";
+import { RepMobileHome } from "@/components/reps/RepMobileNav";
 import { RepHero } from "@/components/reps/RepHero";
 import { RepStockRequestStatusBadge } from "@/components/reps/RepStockRequestStatusBadge";
 import { getActiveRequestCountForRep, getLatestRequestsForRep } from "@/lib/rep-stock-requests";
 import { getRepMerchantsFleetSummary } from "@/lib/rep-merchants";
-import { computeActivityTotals, fetchSaleActivityRows, getBusinessMonthRange } from "@/lib/reporting";
+import { computeActivityTotals, fetchPaymentActivityRows, fetchSaleActivityRows, getBusinessMonthRange } from "@/lib/reporting";
 
-/** Section heading used to group the dashboard into المبيعات / المخزون /
- * التجار والدفعات instead of one flat stat grid — the actions those buttons
- * used to duplicate now live only in the sidebar nav (RepSidebar). */
+
 function SectionHeader({ title }: { title: string }) {
   return <h2 className="border-s-4 border-cyan-500 ps-3 text-lg font-extrabold text-neutral-bg">{title}</h2>;
 }
@@ -25,15 +23,14 @@ export default async function RepDashboardPage() {
   const effectiveRep = await requireEffectiveRepresentative();
   const repId = effectiveRep.repId;
   const locationId = effectiveRep.carStockLocationId;
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
   const monthRange = getBusinessMonthRange();
+  const today = monthRange.toIso;
 
   const [
     stats,
     recentMovements,
-    todaySalesCount,
-    todaySalesAgg,
+    todaySales,
+    todayPayments,
     monthSales,
     activeRequestCount,
     latestRequests,
@@ -54,13 +51,13 @@ export default async function RepDashboardPage() {
           },
         })
       : Promise.resolve([]),
-    prisma.order.count({
-      where: { createdByRepId: repId, source: ORDER_SOURCES.REP_SALE, createdAt: { gte: startOfToday } },
-    }),
-    prisma.order.aggregate({
-      where: { createdByRepId: repId, source: ORDER_SOURCES.REP_SALE, createdAt: { gte: startOfToday } },
-      _sum: { totalCents: true },
-    }),
+    fetchSaleActivityRows({ fromIso: today, toIso: today, salesRepId: repId }, number => "/rep/sales/" + number),
+    fetchPaymentActivityRows(
+      { fromIso: today, toIso: today, attributedRepId: repId },
+      payment => "/rep/sales/payments/" + payment.id,
+      number => "/rep/sales/" + number,
+      payment => "/rep/sales/payments/new?replacementFor=" + payment.id,
+    ),
     // Current-month KPI: the SAME canonical report rows/totals /rep/sales shows
     // (REP attribution by Order.createdByRepId, Palestine business dates,
     // cancelled/returned sales excluded) — never a separate sales formula.
@@ -73,17 +70,19 @@ export default async function RepDashboardPage() {
     getRepMerchantsFleetSummary(repId),
   ]);
 
+  const todayTotals = computeActivityTotals(todaySales, todayPayments);
   const monthTotals = computeActivityTotals(monthSales, []);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <RepHero repName={effectiveRep.repName} />
+      <RepMobileHome sales={todayTotals.salesTotalCents} payments={todayTotals.paymentsTotalCents} today={today} />
+      <div className="hidden lg:block"><RepHero repName={effectiveRep.repName} /></div>
 
       <section className="flex flex-col gap-4">
         <SectionHeader title="المبيعات" />
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <StatCard label="مبيعات اليوم" value={String(todaySalesCount)} />
-          <StatCard label="إجمالي مبيعات اليوم" value={formatCurrencyFromCents(todaySalesAgg._sum.totalCents ?? 0)} />
+          <StatCard label="مبيعات اليوم" value={String(todayTotals.salesCount)} />
+          <StatCard label="إجمالي مبيعات اليوم" value={formatCurrencyFromCents(todayTotals.salesTotalCents)} />
           <StatCard label="عدد مبيعات الشهر الحالي" value={String(monthTotals.salesCount)} />
           <StatCard label="مجموع مبيعات الشهر الحالي" value={formatCurrencyFromCents(monthTotals.salesTotalCents)} />
         </div>

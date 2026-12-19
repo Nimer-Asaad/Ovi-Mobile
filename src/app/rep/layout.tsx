@@ -1,3 +1,4 @@
+import { RepMobileNav } from "@/components/reps/RepMobileNav";
 import { requireEffectiveRepresentative } from "@/lib/auth/impersonation";
 import { RepSidebar } from "@/components/layout/RepSidebar";
 import { RepTopbar } from "@/components/layout/RepTopbar";
@@ -31,7 +32,8 @@ export default async function RepLayout({ children }: { children: React.ReactNod
         <RepSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <RepTopbar title="لوحة تحكم المندوب" />
-          <main className="workspace min-w-0 flex-1 p-3 sm:p-5 xl:p-7 print:p-0">{children}</main>
+          <main className="workspace min-w-0 flex-1 p-3 sm:p-5 max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))] xl:p-7 print:p-0">{children}</main>
+          <RepMobileNav />
         </div>
       </div>
     </div>
