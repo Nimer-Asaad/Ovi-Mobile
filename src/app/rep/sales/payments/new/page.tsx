@@ -83,7 +83,7 @@ export default async function RepSalesNewPaymentPage({ searchParams }: RepSalesN
         </CardHeader>
         <CardContent>
           {!blockedReason && original ? (
-            <RecordAccountPaymentForm replacementFor={original.id} action={createRepReplacementPaymentAction} />
+            <RecordAccountPaymentForm repDiscount replacementFor={original.id} action={createRepReplacementPaymentAction} />
           ) : (
             <p className="text-sm text-neutral-bg/60">{blockedReason}</p>
           )}

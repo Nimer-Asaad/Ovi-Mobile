@@ -1200,6 +1200,8 @@ model AccountPayment {
   accountId     String
   account       CustomerAccount @relation(fields: [accountId], references: [id])
   amountCents   Int
+  /// Reduces receivables without increasing cash collected.
+  discountCents Int @default(0)
   method        String
   note          String?
   /// Persisted, human-friendly سند قبض number — "PAY-YYYYMMDD-NNNN", a daily

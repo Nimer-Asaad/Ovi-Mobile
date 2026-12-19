@@ -55,6 +55,7 @@ export function productPanel(product: Product, cartEligibility: CartEligibility)
   const brandName = product.brand?.name ?? null;
 
   return {
+    ...("wholesalePriceCents" in product && "retailPriceCents" in product && typeof product.retailPriceCents === "number" ? { repRetailCents: product.retailPriceCents } : {}),
     productId: product.id, title, sku: product.sku, categoryName, brandName, priceCents, isWholesale,
     isSuperWholesale: "superWholesalePriceCents" in product, isFeatured: product.isFeatured, totalStock,
     colorOptions, variantMode: product.variantMode, variantAllocationStatus: product.variantAllocationStatus,

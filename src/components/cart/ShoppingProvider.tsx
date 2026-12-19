@@ -40,10 +40,10 @@ function QuickView({ id, close }: { id: string; close: () => void }) {
     el.showModal();
     document.body.style.overflow = "hidden";
     let active = true;
-    getQuickProduct(id).then((product) => { if (active) setData(product); })
+    getQuickProduct(id, catalogPath === "/rep/products").then((product) => { if (active) setData(product); })
       .catch(() => { if (active) setData(null); });
     return () => { active = false; el.close(); document.body.style.overflow = overflow; };
-  }, [id]);
+  }, [id, catalogPath]);
 
   return (
     <dialog ref={dialog} aria-label="عرض سريع" dir="rtl" onCancel={close}

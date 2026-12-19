@@ -287,6 +287,7 @@ export async function createRepReplacementPaymentAction(
   }
 
   const parsed = recordReplacementPaymentSchema.safeParse({
+    discountCents: formData.get("discountCents")?.toString().trim() || "0",
     amountCents: formData.get("amountCents")?.toString() ?? "",
     method: formData.get("method")?.toString() ?? "",
     note: formData.get("note")?.toString().trim() || undefined,
@@ -299,6 +300,7 @@ export async function createRepReplacementPaymentAction(
   try {
     const payment = await prisma.$transaction(async (tx) => {
       const created = await recordManualAccountPayment(tx, original.accountId, parsed.data.amountCents, effectiveRep.actingUserId, {
+        discountCents: parsed.data.discountCents,
         method: parsed.data.method,
         note: parsed.data.note,
         correctsPaymentId: original.id,
@@ -327,6 +329,7 @@ export async function createRepReplacementPaymentAction(
     });
     paymentId = payment.id;
   } catch (error) {
+    if (error instanceof Error && error.message === "DISCOUNT_EXCEEDS_DEBT") return { error: "المقبوض والخصم معًا يتجاوزان الدين الحالي. راجع المبالغ." };
     if (isCorrectsPaymentUniqueError(error)) {
       return { error: "تم بالفعل تسجيل دفعة تصحيحية لهذه الدفعة" };
     }

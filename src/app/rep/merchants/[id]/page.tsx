@@ -61,7 +61,7 @@ export default async function RepMerchantDetailPage({ params }: RepMerchantDetai
             orderBy: { createdAt: "desc" },
             select: {
               id: true,
-              amountCents: true,
+              amountCents: true, discountCents: true,
               method: true,
               createdAt: true,
               note: true,
@@ -86,8 +86,8 @@ export default async function RepMerchantDetailPage({ params }: RepMerchantDetai
   // Net of any reversal — see AccountStatementView's identical totalPaidCents
   // comment for why.
   const totalPaymentsCents =
-    rows.filter((row) => row.type === "PAYMENT").reduce((sum, row) => sum + row.creditCents, 0) -
-    rows.filter((row) => row.type === "PAYMENT_REVERSAL").reduce((sum, row) => sum + row.debitCents, 0);
+    rows.filter((row) => row.type === "PAYMENT").reduce((sum, row) => sum + row.creditCents - (row.discountCents ?? 0), 0) -
+    rows.filter((row) => row.type === "PAYMENT_REVERSAL").reduce((sum, row) => sum + row.debitCents - (row.discountCents ?? 0), 0);
   const balanceCents = rows.length > 0 ? rows[rows.length - 1]!.balanceCents : openingBalanceCents;
   const recentRows = [...rows].reverse().slice(0, RECENT_ROW_LIMIT);
   const phone = merchant.contactPhone ?? merchant.user?.phone ?? null;
@@ -130,7 +130,7 @@ export default async function RepMerchantDetailPage({ params }: RepMerchantDetai
           <CardTitle>تسجيل دفعة</CardTitle>
         </CardHeader>
         <CardContent>
-          <RecordMerchantPaymentForm merchantId={merchant.id} />
+          <RecordMerchantPaymentForm balanceCents={balanceCents} merchantId={merchant.id} />
         </CardContent>
       </Card>
 

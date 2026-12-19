@@ -119,7 +119,7 @@ export function ActivityReportTable({ rows, emptyMessage, correctionActions }: A
               </td>
               <td className="max-w-[12rem] whitespace-normal break-words px-4 py-3 text-neutral-bg">{row.merchantName}</td>
               <td className="px-4 py-3 text-neutral-bg/70">{row.collectorName ?? "—"}</td>
-              <td className="whitespace-nowrap px-4 py-3 font-semibold text-emerald-400">{formatCurrencyFromCents(row.amountCents)}</td>
+              <td className="whitespace-nowrap px-4 py-3 font-semibold text-emerald-400">{formatCurrencyFromCents(row.amountCents)}{row.discountCents > 0 && <small className="block text-amber-700">خصم {formatCurrencyFromCents(row.discountCents)}</small>}</td>
               <td className="px-4 py-3">
                 <div className="flex flex-col gap-1 text-xs text-neutral-bg/70">
                   <span>{getAccountPaymentMethodLabel(row.method)}</span>

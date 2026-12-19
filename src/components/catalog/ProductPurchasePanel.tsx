@@ -1,5 +1,6 @@
 "use client";
 
+import { RepRetailPrice } from "./RepPrices";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useShopping } from "@/components/cart/ShoppingProvider";
@@ -18,6 +19,7 @@ export interface ProductPurchasePanelProps {
   categoryName: string | null;
   brandName: string | null;
   priceCents: number;
+  repRetailCents?: number;
   isWholesale: boolean;
   isSuperWholesale: boolean;
   isFeatured: boolean;
@@ -68,6 +70,7 @@ export function ProductPurchasePanel({
   categoryName,
   brandName,
   priceCents,
+  repRetailCents,
   isWholesale,
   isSuperWholesale,
   isFeatured,
@@ -130,6 +133,7 @@ export function ProductPurchasePanel({
       <div className="flex flex-wrap items-center gap-3 border-y border-navy-soft py-3">
         <p className="text-3xl font-extrabold text-cyan-800">{formatCurrencyFromCents(priceCents)}</p>
         <Badge>{isSuperWholesale ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
+        {repRetailCents !== undefined && <RepRetailPrice cents={repRetailCents} />}
         <span className={totalStock > 0 ? "ms-auto text-sm font-bold text-emerald-700" : "ms-auto text-sm font-bold text-rose-700"}>
           {totalStock > 0 ? "● متوفر" : "غير متوفر حاليًا"}
         </span>

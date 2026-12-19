@@ -111,7 +111,7 @@ export async function getMerchantAccountSummary(merchantId: string): Promise<Mer
         select: {
           openingBalanceCents: true,
           orders: { select: { status: true, totalCents: true, createdAt: true } },
-          payments: { select: { amountCents: true, createdAt: true, cancellation: { select: { id: true } } } },
+          payments: { select: { amountCents: true, discountCents: true, createdAt: true, cancellation: { select: { id: true } } } },
           salesReturns: { select: { totalCreditCents: true, reversal: { select: { id: true } } } },
         },
       },
@@ -171,7 +171,7 @@ export async function getMerchantRecentActivity(merchantId: string, limit = ACTI
     where: { merchantId },
     select: {
       orders: { orderBy: { createdAt: "desc" }, take: boundedLimit, select: { orderNumber: true, totalCents: true, status: true, createdAt: true } },
-      payments: { orderBy: { createdAt: "desc" }, take: boundedLimit, select: { id: true, amountCents: true, createdAt: true, cancellation: { select: { id: true } } } },
+      payments: { orderBy: { createdAt: "desc" }, take: boundedLimit, select: { id: true, amountCents: true, discountCents: true, createdAt: true, cancellation: { select: { id: true } } } },
     },
   });
   if (!account) return [];
@@ -218,7 +218,7 @@ export async function getMerchantAccountsOverview(limit = ACCOUNTS_OVERVIEW_TOP_
         select: {
           openingBalanceCents: true,
           orders: { select: { status: true, totalCents: true } },
-          payments: { select: { amountCents: true, cancellation: { select: { id: true } } } },
+          payments: { select: { amountCents: true, discountCents: true, cancellation: { select: { id: true } } } },
           salesReturns: { select: { totalCreditCents: true, reversal: { select: { id: true } } } },
         },
       },

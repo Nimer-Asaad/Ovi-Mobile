@@ -297,6 +297,7 @@ export async function recordManualAccountPayment(
      * (AccountPayment.correctsPaymentId, @unique — the DB-level "at most
      * one replacement per cancelled payment" guarantee). Omitted (the
      * normal case) for every ordinary standalone payment. */
+    discountCents?: number;
     correctsPaymentId?: string;
   },
 ): Promise<{ id: string; receiptNumber: string | null }> {
@@ -305,6 +306,19 @@ export async function recordManualAccountPayment(
   // through this one function, so locking here covers all of them.
   await lockAccountForBalanceUpdate(tx, accountId);
   await assertAccountActive(tx, accountId);
+  const discountCents = options?.discountCents ?? 0;
+  if (discountCents > 0) {
+    const account = await tx.customerAccount.findUniqueOrThrow({
+      where: { id: accountId },
+      select: {
+        openingBalanceCents: true,
+        orders: { select: { status: true, totalCents: true } },
+        payments: { select: { amountCents: true, discountCents: true, cancellation: { select: { id: true } } } },
+        salesReturns: { select: { totalCreditCents: true, reversal: { select: { id: true } } } },
+      },
+    });
+    if (amountCents + discountCents > getAccountBalanceCents(account)) throw new Error("DISCOUNT_EXCEEDS_DEBT");
+  }
   const receiptNumber = await generateDailyPaymentReceiptNumber(tx);
   return tx.accountPayment.create({
     data: {
@@ -315,6 +329,7 @@ export async function recordManualAccountPayment(
       createdById,
       receiptNumber,
       origin: ACCOUNT_PAYMENT_ORIGINS.MANUAL,
+      discountCents,
       correctsPaymentId: options?.correctsPaymentId,
     },
     select: { id: true, receiptNumber: true },
@@ -355,7 +370,7 @@ export interface AccountBalanceInput {
    * straight back via totalReversedCents, netting to zero CURRENT effect —
    * never by silently excluding the payment from the sum, which would
    * produce the same number but not the same auditable formula. */
-  payments: { amountCents: number; cancellation?: { id: string } | null }[];
+  payments: { amountCents: number; discountCents: number; cancellation?: { id: string } | null }[];
   /** REP sales returns (SalesReturn.totalCreditCents) — each one is a
    * credit that reduces what the account owes, a separate accounting event
    * from any payment. Required so no call site can silently keep computing
@@ -387,10 +402,10 @@ export function getAccountBalanceCents(account: AccountBalanceInput): number {
   const totalOwedCents = account.orders
     .filter((order) => !isTerminalOrderStatus(order.status))
     .reduce((sum, order) => sum + order.totalCents, 0);
-  const totalPaidCents = account.payments.reduce((sum, payment) => sum + payment.amountCents, 0);
+  const totalPaidCents = account.payments.reduce((sum, payment) => sum + payment.amountCents + (payment.discountCents ?? 0), 0);
   const totalReversedCents = account.payments
     .filter((payment) => payment.cancellation)
-    .reduce((sum, payment) => sum + payment.amountCents, 0);
+    .reduce((sum, payment) => sum + payment.amountCents + (payment.discountCents ?? 0), 0);
   const totalReturnedCents = account.salesReturns.reduce((sum, salesReturn) => sum + salesReturn.totalCreditCents, 0);
   // Same "sum all, then add back the reversed ones" pattern as payments —
   // an ADMIN-reversed return nets to zero CURRENT effect while its own
@@ -516,7 +531,7 @@ export interface PaymentAccountPosition {
    * affect it, no matter when the receipt is reopened. Can be negative (a
    * credit) — never clamped, see formatDebtOrCredit in account-labels.ts. */
   previousBalanceCents: number;
-  /** previousBalanceCents - this payment's own amountCents — the account's
+  /** previousBalanceCents - this payment's own amount plus discount — the account's
    * position immediately after this payment, NOT the account's live balance
    * today. Also historical: unaffected by anything that happened to the
    * account after this payment. */
@@ -554,7 +569,7 @@ export interface PaymentAccountPosition {
  * this very payment, since AccountPayment.accountId already points at it). */
 export function getPaymentAccountPosition(
   account: AccountHistoryInput,
-  payment: { id: string; amountCents: number },
+  payment: { id: string; amountCents: number; discountCents: number },
 ): PaymentAccountPosition {
   const rows = buildAccountStatementRows(account);
   const paymentRowIndex = rows.findIndex((row) => row.type === "PAYMENT" && row.reference === payment.id);
@@ -564,7 +579,7 @@ export function getPaymentAccountPosition(
 
   const previousRow = paymentRowIndex === 0 ? null : rows[paymentRowIndex - 1];
   const previousBalanceCents = previousRow ? previousRow.balanceCents : 0;
-  const afterBalanceCents = previousBalanceCents - payment.amountCents;
+  const afterBalanceCents = previousBalanceCents - payment.amountCents - (payment.discountCents ?? 0);
 
   return { previousBalanceCents, afterBalanceCents };
 }

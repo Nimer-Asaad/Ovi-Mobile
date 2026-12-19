@@ -1,3 +1,5 @@
+import { repCatalogPrice } from "@/lib/rep-catalog-price";
+import { RepPriceSwitch } from "./RepPrices";
 import { CardCart } from "@/components/cart/CardCart";
 import { productPanel } from "@/lib/product-panel";
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
@@ -37,7 +39,8 @@ export default async function CatalogDetail({ params, representative = false }: 
   const { sku } = await params;
 
   const user = await getSession();
-  const priceMode = await getStorefrontPriceMode(user);
+  const preference = representative ? await repCatalogPrice() : null;
+  const priceMode = preference ? (preference.mode === "retail" ? "retail" : "wholesale") : await getStorefrontPriceMode(user);
   const cartEligibility = getCartEligibility(user);
 
   let product;
@@ -46,7 +49,7 @@ export default async function CatalogDetail({ params, representative = false }: 
       priceMode !== "retail"
         ? await prisma.product.findFirst({
             where: { sku: sku.toUpperCase(), ...STOREFRONT_PRODUCT_WHERE },
-            select: priceMode === "superWholesale" ? SUPER_PRODUCT_DETAIL_SELECT : MERCHANT_PRODUCT_DETAIL_SELECT,
+            select: priceMode === "superWholesale" ? SUPER_PRODUCT_DETAIL_SELECT : preference?.mode === "both" ? { ...MERCHANT_PRODUCT_DETAIL_SELECT, retailPriceCents: true } : MERCHANT_PRODUCT_DETAIL_SELECT,
           })
         : await prisma.product.findFirst({
             where: { sku: sku.toUpperCase(), ...STOREFRONT_PRODUCT_WHERE },
@@ -71,7 +74,7 @@ export default async function CatalogDetail({ params, representative = false }: 
     ? priceMode !== "retail"
       ? prisma.product.findMany({
           where: { ...STOREFRONT_PRODUCT_WHERE, categoryId: product.categoryId, id: { not: product.id } },
-          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
+          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : preference?.mode === "both" ? { ...MERCHANT_PRODUCT_CARD_SELECT, retailPriceCents: true } : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: { createdAt: "desc" },
           take: 4,
         })
@@ -95,6 +98,7 @@ export default async function CatalogDetail({ params, representative = false }: 
       <CardCart>
       <Content className="flex-1">
         <section className={representative ? "pb-8" : "mx-auto max-w-[1400px] px-3 py-4 sm:px-6 sm:py-6"}>
+          {preference && <RepPriceSwitch preference={preference} />}
           <ProductBreadcrumbs catalogPath={catalogPath} category={product.category} productTitle={title} />
 
           <div className="mt-4 grid grid-cols-1 items-start gap-5 rounded-3xl border border-navy-soft bg-white p-3 shadow-card sm:p-6 lg:grid-cols-2 lg:gap-10 lg:p-8">

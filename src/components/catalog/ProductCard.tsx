@@ -1,3 +1,4 @@
+import { RepRetailPrice } from "./RepPrices";
 import type { CatalogPath } from "@/lib/product-filter-url";
 import { CatalogLink } from "./CatalogLink";
 import { Card, CardTitle } from "@/components/ui/Card";
@@ -94,6 +95,7 @@ export function ProductCard({ catalogPath = "/products", product, catalog = fals
                 {formatCurrencyFromCents(priceCents)}
               </span>
               <Badge variant={isWholesale ? "gold" : "neutral"}>{"superWholesalePriceCents" in product ? "سعر جملة الجملة" : isWholesale ? "سعر الجملة" : "سعر المفرق"}</Badge>
+              {catalogPath === "/rep/products" && "wholesalePriceCents" in product && "retailPriceCents" in product && typeof product.retailPriceCents === "number" && <RepRetailPrice cents={product.retailPriceCents} />}
             </div>
             <p className={`${catalog ? "" : "mt-2"} flex items-center gap-1.5 text-xs font-medium ${isOutOfStock ? "text-rose-700" : isLowStock ? "text-amber-700" : "text-emerald-700"}`}>
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />

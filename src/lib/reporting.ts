@@ -171,6 +171,7 @@ export interface PaymentActivityRow {
   documentNumber: string;
   merchantName: string;
   amountCents: number;
+  discountCents: number;
   method: string;
   note: string | null;
   /** Whoever actually recorded/collected this payment (createdById -> User.name)
@@ -346,7 +347,7 @@ const PAYMENT_SELECT = {
   accountId: true,
   receiptNumber: true,
   createdAt: true,
-  amountCents: true,
+  amountCents: true, discountCents: true,
   method: true,
   note: true,
   origin: true,
@@ -431,6 +432,7 @@ export async function fetchPaymentActivityRows(
     documentNumber: resolvePaymentReceiptReference(payment),
     merchantName: payment.account.merchant?.businessName ?? payment.account.displayName,
     amountCents: payment.amountCents,
+    discountCents: payment.discountCents,
     method: payment.method,
     note: payment.note,
     collectorName: payment.createdBy.name,

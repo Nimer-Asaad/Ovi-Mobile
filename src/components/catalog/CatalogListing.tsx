@@ -1,3 +1,5 @@
+import { repCatalogPrice } from "@/lib/rep-catalog-price";
+import { RepPriceSwitch } from "./RepPrices";
 import { CardCart } from "@/components/cart/CardCart";
 import { getStorefrontPriceMode } from "@/lib/storefront-pricing";
 import { CatalogLink } from "./CatalogLink";
@@ -50,7 +52,8 @@ export default async function CatalogListing({ searchParams, representative = fa
     redirect(buildProductsUrl({ catalogPath, ...params, page: params.page }));
   }
   const user = await getSession();
-  const priceMode = await getStorefrontPriceMode(user);
+  const preference = representative ? await repCatalogPrice() : null;
+  const priceMode = preference ? (preference.mode === "retail" ? "retail" : "wholesale") : await getStorefrontPriceMode(user);
   const priceField = priceMode === "superWholesale" ? "superWholesalePriceCents" : priceMode === "wholesale" ? "wholesalePriceCents" : "retailPriceCents";
   const where = buildProductWhere(params, priceField);
   const totalCount = await prisma.product.count({ where });
@@ -68,7 +71,7 @@ export default async function CatalogListing({ searchParams, representative = fa
     priceMode !== "retail"
       ? prisma.product.findMany({
           where,
-          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : MERCHANT_PRODUCT_CARD_SELECT,
+          select: priceMode === "superWholesale" ? SUPER_PRODUCT_CARD_SELECT : preference?.mode === "both" ? { ...MERCHANT_PRODUCT_CARD_SELECT, retailPriceCents: true } : MERCHANT_PRODUCT_CARD_SELECT,
           orderBy: buildProductOrderBy(params.sort, priceField),
           skip,
           take: PRODUCTS_PAGE_SIZE,
@@ -149,6 +152,7 @@ export default async function CatalogListing({ searchParams, representative = fa
               <ProductSortSelect {...urlFilters} query={params.q} />
             </div>
           </div>
+          {preference && <RepPriceSwitch preference={preference} />}
           {representative && <div className="mt-4 max-w-xl"><ProductSearchBar key={params.q} {...urlFilters} query={params.q} /></div>}
           {showChips && (
             <div className="mt-3">

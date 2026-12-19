@@ -82,7 +82,7 @@ export default async function RepSaleDetailPage({ params }: RepSaleDetailPagePro
             select: {
               id: true,
               createdAt: true,
-              amountCents: true,
+              amountCents: true, discountCents: true,
               method: true,
               note: true,
               cancellation: { select: { reason: true, cancelledAt: true, cancelledBy: { select: { name: true } } } },

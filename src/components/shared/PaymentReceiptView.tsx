@@ -39,6 +39,7 @@ export interface PaymentReceiptData {
    * labels.ts) falls back to a non-sequential display-only reference. */
   receiptNumber: string | null;
   amountCents: number;
+  discountCents: number;
   method: string;
   note: string | null;
   /** Whoever actually recorded/collected this payment
@@ -200,6 +201,10 @@ export function PaymentReceiptView({ payment }: { payment: PaymentReceiptData })
           <span className="text-neutral-900">قيمة الدفعة</span>
           <span className="text-emerald-600">{formatCurrencyFromCents(payment.amountCents)}</span>
         </div>
+        {payment.discountCents > 0 && <>
+          <div className="flex w-full max-w-xs justify-between sm:w-64"><span>الخصم</span><strong>{formatCurrencyFromCents(payment.discountCents)}</strong></div>
+          <div className="flex w-full max-w-xs justify-between sm:w-64"><span>إجمالي التخفيض من الدين</span><strong>{formatCurrencyFromCents(payment.amountCents + payment.discountCents)}</strong></div>
+        </>}
         <div className="mt-2 flex w-full max-w-xs items-center justify-between border-t border-dashed border-neutral-200 pt-2 text-base font-semibold sm:w-64">
           <span className="text-neutral-900">{after.label || "الذمة بعد الدفعة"}</span>
           <span className={after.isCredit ? "text-emerald-600" : "text-rose-600"}>{after.amount}</span>

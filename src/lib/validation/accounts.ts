@@ -43,10 +43,16 @@ export const createWalkInAccountSchema = z
     }
   });
 
+const discountMoney = z.string().trim()
+  .regex(/^\d+(?:\.\d{1,2})?$/, "الخصم مبلغ موجب أو صفر بمنزلتين عشريتين كحد أقصى").default("0")
+  .transform(value => Math.round(Number(value) * 100))
+  .pipe(z.number().int().min(0).max(2147483647, "قيمة الخصم كبيرة جداً"));
+
 export const recordAccountPaymentSchema = z
   .object({
     accountId: z.string().trim().min(1),
-    amountCents: positiveMoneyString,
+    amountCents: positiveMoneyString.pipe(z.number().int().min(1).max(2147483647)),
+    discountCents: discountMoney,
     method: z.enum(Object.values(ACCOUNT_PAYMENT_METHODS) as [string, ...string[]]),
     note: z.string().trim().max(500, "الملاحظات طويلة جداً").optional(),
   })
@@ -59,7 +65,8 @@ export const recordAccountPaymentSchema = z
  * never from a client-submitted field. */
 export const recordReplacementPaymentSchema = z
   .object({
-    amountCents: positiveMoneyString,
+    amountCents: positiveMoneyString.pipe(z.number().int().min(1).max(2147483647)),
+    discountCents: discountMoney,
     method: z.enum(Object.values(ACCOUNT_PAYMENT_METHODS) as [string, ...string[]]),
     note: z.string().trim().max(500, "الملاحظات طويلة جداً").optional(),
   })

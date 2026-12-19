@@ -16,6 +16,7 @@ export interface AccountStatementOrderInput {
 export interface AccountStatementPaymentInput {
   id: string;
   amountCents: number;
+  discountCents: number;
   method: string;
   createdAt: Date;
   note: string | null;
@@ -92,6 +93,7 @@ export interface AccountStatementRow {
   /** دائن — decreases the amount owed (a payment). Zero for the OPENING row
    * and every SALE row. */
   creditCents: number;
+  discountCents?: number;
   /** Running balance immediately after this row, in display order — the
    * OPENING row (always first, regardless of when it was actually entered)
    * starts the running total at openingBalanceCents; the final row's value
@@ -150,6 +152,7 @@ export function buildAccountStatementRows(input: AccountStatementInput): Account
     description: string;
     debitCents: number;
     creditCents: number;
+    discountCents?: number;
     isTerminalOrder: boolean;
     isCancelledPayment: boolean;
     isReversedReturn: boolean;
@@ -186,8 +189,11 @@ export function buildAccountStatementRows(input: AccountStatementInput): Account
 
   for (const payment of input.payments) {
     const isCancelled = Boolean(payment.cancellation);
+    const discountCents = payment.discountCents ?? 0;
+    const breakdown = discountCents ? "— المقبوض " + (payment.amountCents / 100).toFixed(2) + " ₪ · الخصم " + (discountCents / 100).toFixed(2) + " ₪" : null;
     const descriptionParts = [
       `دفعة (${getAccountPaymentMethodLabel(payment.method)})`,
+      breakdown,
       payment.collectedByName ? `— استلمها: ${payment.collectedByName}` : null,
       payment.note ? `— ${payment.note}` : null,
       isCancelled ? "(ملغاة)" : null,
@@ -202,7 +208,8 @@ export function buildAccountStatementRows(input: AccountStatementInput): Account
       reference: payment.id,
       description: descriptionParts.join(" "),
       debitCents: 0,
-      creditCents: payment.amountCents,
+      creditCents: payment.amountCents + discountCents,
+      discountCents,
       isTerminalOrder: false,
       isCancelledPayment: isCancelled,
       isReversedReturn: false,
@@ -212,6 +219,7 @@ export function buildAccountStatementRows(input: AccountStatementInput): Account
     if (payment.cancellation) {
       const reversalDescriptionParts = [
         `إلغاء دفعة (${getAccountPaymentMethodLabel(payment.method)})`,
+        breakdown,
         `— السبب: ${payment.cancellation.reason}`,
         payment.cancellation.cancelledBy?.name ? `— ألغاها: ${payment.cancellation.cancelledBy.name}` : null,
       ].filter((part): part is string => Boolean(part));
@@ -221,7 +229,8 @@ export function buildAccountStatementRows(input: AccountStatementInput): Account
         type: "PAYMENT_REVERSAL",
         reference: payment.id,
         description: reversalDescriptionParts.join(" "),
-        debitCents: payment.amountCents,
+        debitCents: payment.amountCents + discountCents,
+        discountCents,
         creditCents: 0,
         isTerminalOrder: false,
         isCancelledPayment: false,
@@ -318,6 +327,7 @@ export function buildAccountStatementRows(input: AccountStatementInput): Account
       description: row.description,
       debitCents: row.debitCents,
       creditCents: row.creditCents,
+      ...(row.discountCents ? { discountCents: row.discountCents } : {}),
       balanceCents: runningBalanceCents,
       isTerminalOrder: row.isTerminalOrder,
       isCancelledPayment: row.isCancelledPayment,

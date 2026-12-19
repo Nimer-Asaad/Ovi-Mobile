@@ -150,7 +150,7 @@ async function main() {
           select: {
             openingBalanceCents: true,
             orders: { select: { status: true, totalCents: true } },
-            payments: { select: { amountCents: true, cancellation: { select: { id: true } } } },
+            payments: { select: { amountCents: true, discountCents: true, cancellation: { select: { id: true } } } },
             salesReturns: { select: { totalCreditCents: true, reversal: { select: { id: true } } } },
           },
         },
@@ -340,7 +340,7 @@ async function main() {
               openingBalanceCents: true,
               openingBalanceSetAt: true,
               orders: { select: { orderNumber: true, createdAt: true, status: true, totalCents: true } },
-              payments: { select: { id: true, amountCents: true, method: true, createdAt: true, note: true, cancellation: { select: { id: true, reason: true, cancelledAt: true } } } },
+              payments: { select: { id: true, amountCents: true, discountCents: true, method: true, createdAt: true, note: true, cancellation: { select: { id: true, reason: true, cancelledAt: true } } } },
               salesReturns: SALES_RETURN_STATEMENT_SELECT,
             },
           },

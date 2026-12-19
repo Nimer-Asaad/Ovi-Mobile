@@ -42,7 +42,7 @@ export default async function AdminAccountDetailPage({ params }: AdminAccountDet
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
-          amountCents: true,
+          amountCents: true, discountCents: true,
           method: true,
           note: true,
           createdAt: true,
@@ -222,7 +222,7 @@ export default async function AdminAccountDetailPage({ params }: AdminAccountDet
               {account.payments.map((payment) => (
                 <tr key={payment.id}>
                   <td className="px-4 py-3 font-medium text-emerald-700">
-                    {formatCurrencyFromCents(payment.amountCents)}
+                    {formatCurrencyFromCents(payment.amountCents)}{payment.discountCents > 0 && <small className="block text-amber-700">خصم {formatCurrencyFromCents(payment.discountCents)}</small>}
                     {payment.cancellation && (
                       <Badge variant="danger" className="ms-2">
                         ملغاة

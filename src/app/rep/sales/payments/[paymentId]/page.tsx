@@ -37,7 +37,7 @@ export default async function RepSalesPaymentReceiptPage({ params }: RepSalesPay
       accountId: true,
       createdById: true,
       receiptNumber: true,
-      amountCents: true,
+      amountCents: true, discountCents: true,
       method: true,
       note: true,
       createdAt: true,
@@ -76,7 +76,7 @@ export default async function RepSalesPaymentReceiptPage({ params }: RepSalesPay
       payments: {
         select: {
           id: true,
-          amountCents: true,
+          amountCents: true, discountCents: true,
           method: true,
           createdAt: true,
           note: true,
@@ -98,6 +98,7 @@ export default async function RepSalesPaymentReceiptPage({ params }: RepSalesPay
     createdAt: payment.createdAt,
     businessCreatedAt,
     amountCents: payment.amountCents,
+    discountCents: payment.discountCents,
     method: payment.method,
     note: payment.note,
     collectedByName: payment.createdBy.name,

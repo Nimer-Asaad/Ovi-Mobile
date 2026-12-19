@@ -37,8 +37,8 @@ export function AccountStatementView({ account }: { account: AccountStatementDat
   // matching PAYMENT_REVERSAL row's debitCents cancels it back out, so
   // this KPI always agrees with the running balance below.
   const totalPaidCents =
-    rows.filter((row) => row.type === "PAYMENT").reduce((sum, row) => sum + row.creditCents, 0) -
-    rows.filter((row) => row.type === "PAYMENT_REVERSAL").reduce((sum, row) => sum + row.debitCents, 0);
+    rows.filter((row) => row.type === "PAYMENT").reduce((sum, row) => sum + row.creditCents - (row.discountCents ?? 0), 0) -
+    rows.filter((row) => row.type === "PAYMENT_REVERSAL").reduce((sum, row) => sum + row.debitCents - (row.discountCents ?? 0), 0);
   const balanceCents = rows.length > 0 ? rows[rows.length - 1]!.balanceCents : account.openingBalanceCents;
 
   return (

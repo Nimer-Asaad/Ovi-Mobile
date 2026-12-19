@@ -100,7 +100,7 @@ const ACCOUNT_SELECT = {
     select: {
       id: true,
       createdAt: true,
-      amountCents: true,
+      amountCents: true, discountCents: true,
       method: true,
       note: true,
       cancellation: { select: { reason: true, cancelledAt: true, cancelledBy: { select: { name: true } } } },
@@ -192,7 +192,7 @@ export async function loadRepTransactions(
           select: {
             id: true,
             receiptNumber: true,
-            amountCents: true,
+            amountCents: true, discountCents: true,
             method: true,
             note: true,
             createdAt: true,
@@ -288,6 +288,7 @@ export async function loadRepTransactions(
       createdAt: payment.createdAt,
       businessCreatedAt,
       amountCents: payment.amountCents,
+      discountCents: payment.discountCents,
       method: payment.method,
       note: payment.note,
       collectedByName: payment.createdBy.name,

@@ -38,7 +38,7 @@ export default async function AdminAccountStatementPage({ params }: AdminAccount
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
-          amountCents: true,
+          amountCents: true, discountCents: true,
           method: true,
           createdAt: true,
           note: true,

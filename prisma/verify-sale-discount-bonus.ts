@@ -263,7 +263,7 @@ async function main() {
           select: {
             openingBalanceCents: true,
             orders: { select: { status: true, totalCents: true } },
-            payments: { select: { amountCents: true, method: true, origin: true, cancellation: { select: { id: true } } } },
+            payments: { select: { amountCents: true, discountCents: true, method: true, origin: true, cancellation: { select: { id: true } } } },
             salesReturns: { select: { totalCreditCents: true, reversal: { select: { id: true } } } },
           },
         },

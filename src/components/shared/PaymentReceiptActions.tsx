@@ -30,6 +30,7 @@ export function PaymentReceiptActions({ payment, whatsappNumber }: PaymentReceip
     "تم تسجيل دفعة على حسابكم لدى Ovi Mobile.",
     "",
     `قيمة الدفعة: ${formatCurrencyFromCents(payment.amountCents)}`,
+    ...(payment.discountCents ? ["الخصم " + formatCurrencyFromCents(payment.discountCents), "إجمالي التخفيض من الدين " + formatCurrencyFromCents(payment.amountCents + payment.discountCents)] : []),
     `${after.label || "الذمة بعد الدفعة"}: ${after.amount}`,
     `رقم سند القبض: ${reference}`,
     "",

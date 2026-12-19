@@ -88,7 +88,7 @@ export default async function AdminInvoicePage({ params }: AdminInvoicePageProps
             select: {
               id: true,
               createdAt: true,
-              amountCents: true,
+              amountCents: true, discountCents: true,
               method: true,
               note: true,
               cancellation: { select: { reason: true, cancelledAt: true, cancelledBy: { select: { name: true } } } },

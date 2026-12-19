@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { recordAccountPayment, type RecordAccountPaymentState } from "@/app/admin/accounts/actions";
+import { PaymentAmounts } from "@/components/reps/PaymentAmounts";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -13,6 +14,7 @@ import { getAccountPaymentMethodLabel } from "@/lib/account-labels";
 const initialState: RecordAccountPaymentState = {};
 
 interface RecordAccountPaymentFormProps {
+  repDiscount?: boolean;
   /** Trusted only by the original ADMIN-only recordAccountPayment
    * (/admin/accounts/[id]) — that action reads this hidden field directly.
    * Omit when passing `replacementFor` instead: createReplacementPaymentAction
@@ -39,7 +41,7 @@ interface RecordAccountPaymentFormProps {
  * plain useActionState form is enough, matching PaymentStatusForm's
  * directness rather than the confirm-dialog treatment reserved for
  * destructive actions like ProductRemovalControl. */
-export function RecordAccountPaymentForm({ accountId, replacementFor, action = recordAccountPayment }: RecordAccountPaymentFormProps) {
+export function RecordAccountPaymentForm({ repDiscount, accountId, replacementFor, action = recordAccountPayment }: RecordAccountPaymentFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
@@ -47,7 +49,7 @@ export function RecordAccountPaymentForm({ accountId, replacementFor, action = r
       {accountId && <input type="hidden" name="accountId" value={accountId} />}
       {replacementFor && <input type="hidden" name="replacementFor" value={replacementFor} />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Input name="amountCents" type="number" min={0.01} step="0.01" label="مبلغ الدفعة" required />
+        {repDiscount ? <PaymentAmounts /> : <Input name="amountCents" type="number" min={0.01} step="0.01" label="مبلغ الدفعة" required />}
         <Select name="method" label="طريقة الدفع" defaultValue={ACCOUNT_PAYMENT_METHODS.CASH}>
           {Object.values(ACCOUNT_PAYMENT_METHODS).map((value) => (
             <option key={value} value={value}>

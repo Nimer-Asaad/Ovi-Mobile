@@ -101,7 +101,7 @@ export async function reverseSalesReturn(input: ReverseSalesReturnInput): Promis
       const balanceSelect = {
         openingBalanceCents: true,
         orders: { select: { status: true, totalCents: true } },
-        payments: { select: { amountCents: true, cancellation: { select: { id: true } } } },
+        payments: { select: { amountCents: true, discountCents: true, cancellation: { select: { id: true } } } },
         salesReturns: { select: { totalCreditCents: true, reversal: { select: { id: true } } } },
       } as const;
       const balanceBefore = getAccountBalanceCents(await tx.customerAccount.findUniqueOrThrow({ where: { id: salesReturn.accountId }, select: balanceSelect }));

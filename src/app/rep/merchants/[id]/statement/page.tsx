@@ -44,7 +44,7 @@ export default async function RepMerchantStatementPage({ params }: RepMerchantSt
             orderBy: { createdAt: "desc" },
             select: {
               id: true,
-              amountCents: true,
+              amountCents: true, discountCents: true,
               method: true,
               createdAt: true,
               note: true,

@@ -76,6 +76,7 @@ export async function recordMerchantPaymentAsRep(
 
   const parsed = recordAccountPaymentSchema.safeParse({
     accountId,
+    discountCents: formData.get("discountCents")?.toString().trim() || "0",
     amountCents: formData.get("amountCents")?.toString() ?? "",
     method: formData.get("method")?.toString() ?? "",
     note: formData.get("note")?.toString().trim() || undefined,
@@ -88,6 +89,7 @@ export async function recordMerchantPaymentAsRep(
   try {
     payment = await prisma.$transaction(async (tx) => {
       const created = await recordManualAccountPayment(tx, accountId, parsed.data.amountCents, effectiveRep.actingUserId, {
+        discountCents: parsed.data.discountCents,
         method: parsed.data.method,
         note: parsed.data.note,
       });
@@ -109,6 +111,7 @@ export async function recordMerchantPaymentAsRep(
       return created;
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "DISCOUNT_EXCEEDS_DEBT") return { error: "المقبوض والخصم معًا يتجاوزان الدين الحالي. راجع المبالغ." };
     if (error instanceof Error && error.message === "ACCOUNT_INACTIVE") {
       return { error: "هذا التاجر غير نشط (تم دمجه مع تاجر آخر) ولا يمكن تسجيل دفعة جديدة له." };
     }

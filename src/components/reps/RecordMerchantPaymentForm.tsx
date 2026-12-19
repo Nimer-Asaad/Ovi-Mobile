@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { recordMerchantPaymentAsRep, type RecordMerchantPaymentState } from "@/app/rep/merchants/actions";
-import { Input } from "@/components/ui/Input";
+import { PaymentAmounts } from "./PaymentAmounts";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
@@ -18,14 +18,14 @@ const initialState: RecordMerchantPaymentState = {};
  * bound into the server action here (recordMerchantPaymentAsRep re-derives
  * and re-verifies the account itself server-side — this component never
  * passes an accountId at all). */
-export function RecordMerchantPaymentForm({ merchantId }: { merchantId: string }) {
+export function RecordMerchantPaymentForm({ merchantId, balanceCents }: { merchantId: string; balanceCents: number }) {
   const action = recordMerchantPaymentAsRep.bind(null, merchantId);
   const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Input name="amountCents" type="number" min={0.01} step="0.01" label="مبلغ الدفعة" required />
+        <PaymentAmounts balanceCents={balanceCents} />
         <Select name="method" label="طريقة الدفع" defaultValue={ACCOUNT_PAYMENT_METHODS.CASH}>
           {Object.values(ACCOUNT_PAYMENT_METHODS).map((value) => (
             <option key={value} value={value}>

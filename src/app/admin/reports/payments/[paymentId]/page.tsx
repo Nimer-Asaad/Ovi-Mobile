@@ -34,7 +34,7 @@ export default async function AdminReportPaymentReceiptPage({ params }: AdminRep
       id: true,
       accountId: true,
       receiptNumber: true,
-      amountCents: true,
+      amountCents: true, discountCents: true,
       method: true,
       note: true,
       createdAt: true,
@@ -69,7 +69,7 @@ export default async function AdminReportPaymentReceiptPage({ params }: AdminRep
       payments: {
         select: {
           id: true,
-          amountCents: true,
+          amountCents: true, discountCents: true,
           method: true,
           createdAt: true,
           note: true,
@@ -91,6 +91,7 @@ export default async function AdminReportPaymentReceiptPage({ params }: AdminRep
     createdAt: payment.createdAt,
     businessCreatedAt,
     amountCents: payment.amountCents,
+    discountCents: payment.discountCents,
     method: payment.method,
     note: payment.note,
     collectedByName: payment.createdBy.name,
