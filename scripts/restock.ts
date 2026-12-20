@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { available, pushService } from "../src/lib/restock";
-import webpush from "web-push";
+import * as webpush from "web-push";
 const prisma = new PrismaClient();
 async function run() {
   webpush.setVapidDetails("https://ovimobile.net", process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
