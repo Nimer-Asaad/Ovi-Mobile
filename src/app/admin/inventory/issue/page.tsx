@@ -22,13 +22,5 @@ export default async function AdminInventoryIssuePage() {
 
   const [warehouse, options] = await Promise.all([getMainWarehouse(), getWarehouseStockProductOptions()]);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-xl font-semibold text-neutral-bg">إخراج منتجات</h2>
-        <p className="mt-1 text-sm text-neutral-bg/60">إخراج كمية من المخزون في {warehouse.name}</p>
-      </div>
-      <BulkStockMovementForm products={options} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_OUT} />
-    </div>
-  );
+  return <BulkStockMovementForm products={options} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_OUT} warehouse={warehouse.name} />;
 }

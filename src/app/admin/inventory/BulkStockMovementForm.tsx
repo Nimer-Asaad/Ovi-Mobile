@@ -1,375 +1,304 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { memo, useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBulkStockMovement, type BulkStockMovementState } from "./actions";
-import { Select } from "@/components/ui/Select";
-import { Input } from "@/components/ui/Input";
-import { Textarea } from "@/components/ui/Textarea";
-import { Button } from "@/components/ui/Button";
-import { Spinner } from "@/components/ui/Spinner";
+import { createBulkStockMovement } from "./actions";
+import { ProductThumb } from "@/components/reps/ProductQuickPicker";
 import { MANUAL_STOCK_MOVEMENT_TYPES, PRODUCT_VARIANT_MODES, PRODUCT_INVENTORY_TRACKING_MODES, VARIANT_ALLOCATION_STATUSES } from "@/lib/constants";
-import { ProductThumb, ProductQuickPicker } from "@/components/reps/ProductQuickPicker";
-import { type AdjustStockProductOption, useDeviceComboCascade, usePhoneVariantCascade } from "./adjustCascades";
+import type { AdjustStockProductOption as Product } from "./adjustCascades";
 
-interface BulkMovementLine {
-  productId: string;
+interface Target {
+  key: string;
+  product: Product;
   variantId: string | null;
   deviceColorVariantId: string | null;
-  label: string;
-  optionLabel: string | null;
-  sku: string;
-  quantity: number;
-  /** Warehouse stock known at the moment this line was added/merged —
-   * display only, never trusted server-side (see createBulkStockMovement,
-   * which re-reads and atomically applies each line's real current stock
-   * inside the transaction). For OUT this is the ceiling the quantity input
-   * is softly capped to; for IN it's the baseline shown alongside the live
-   * "current → resulting" total. */
-  currentStock: number;
-  thumbnailUrl: string | null;
-  thumbnailAlt: string | null;
+  brand: string;
+  model: string;
+  color: string;
+  stock: number;
+  inactive: boolean;
 }
 
-interface BulkStockMovementFormProps {
-  products: AdjustStockProductOption[];
-  /** MANUAL_STOCK_MOVEMENT_TYPES.STOCK_IN | STOCK_OUT — drives every
-   * direction-specific label below and is bound into createBulkStockMovement
-   * server-side (see AdjustStockPanel), never submitted as form data. */
-  direction: string;
+function digits(value: string) {
+  return value.replace(/[٠-٩۰-۹]/g, n => String(n.charCodeAt(0) & 15));
 }
 
-const initialState: BulkStockMovementState = {};
-
-function lineKey(productId: string, variantId: string | null, deviceColorVariantId: string | null): string {
-  return `${productId}:${variantId ?? ""}:${deviceColorVariantId ?? ""}`;
+function normalize(value: string) {
+  return digits(value).toLowerCase().replace(/[\u064b-\u065fـ]/g, "").replace(/[أإآ]/g, "ا").replace(/[\s_\-/]+/g, "");
 }
 
-/** Multi-item warehouse IN or OUT: pick a product (+ exact model/color when
- * the product requires it, via the same cascading selects the single-item
- * Correction form uses), enter a quantity, add it to a running list, repeat
- * for as many items as needed, then submit the whole list as one atomic
- * operation (see createBulkStockMovement). Replaces the old one-item-at-a-
- * time IN/OUT flow. Rendered three ways in this app, always with the same
- * component and the same server action — never a duplicated business rule:
- * AdjustStockPanel's IN/OUT modes (ADMIN's combined Correction screen), and
- * directly by the two dedicated single-direction pages ADMIN_ASSISTANT also
- * uses (/admin/inventory/receive → STOCK_IN, /admin/inventory/issue →
- * STOCK_OUT). */
-export function BulkStockMovementForm({ products, direction }: BulkStockMovementFormProps) {
-  const isOut = direction === MANUAL_STOCK_MOVEMENT_TYPES.STOCK_OUT;
-  const action = createBulkStockMovement.bind(null, direction);
-  const [state, formAction, isPending] = useActionState(action, initialState);
+function targets(product: Product): Target[] {
+  const base = { product, brand: "", color: "", inactive: false, variantId: null, deviceColorVariantId: null };
+  if (product.inventoryTrackingMode === PRODUCT_INVENTORY_TRACKING_MODES.DEVICE_MODEL_COLOR) {
+    return product.deviceComboChoices.map(c => ({
+      ...base, key: product.id + ":c:" + c.id, deviceColorVariantId: c.id, stock: c.stock,
+      brand: c.brandLabel, model: c.modelLabel, color: c.colorLabel, inactive: !c.isActive,
+    }));
+  }
+  if (product.variantMode === PRODUCT_VARIANT_MODES.PHONE_COMPATIBILITY) {
+    return product.variantChoices.map(v => ({
+      ...base, key: product.id + ":v:" + v.id, variantId: v.id, stock: v.stock,
+      brand: v.brandLabel, model: v.modelLabel, inactive: !v.isActive,
+    }));
+  }
+  return [{ ...base, key: product.id, model: product.nameAr || product.name, stock: product.stock }];
+}
+
+const field = "min-w-0 rounded-xl border border-navy-soft bg-navy-deep px-3 py-2.5 text-sm text-neutral-bg";
+const panel = "min-w-0 rounded-2xl border border-navy-soft bg-white p-3 shadow-sm sm:p-4";
+const teal = "bg-teal-700 text-white hover:bg-teal-800";
+const limit = 2147483647;
+const maxQty = (row: Target, out: boolean) => out ? row.stock : limit - row.stock;
+const label = (row: Target) => [row.brand, row.model, row.color].filter(Boolean).join(" · ");
+
+const QuantityRow = memo(function QuantityRow({ row, quantity, out, mixed, change }: {
+  row: Target; quantity: number; out: boolean; mixed: boolean; change: (key: string, qty: number) => void;
+}) {
+  const max = maxQty(row, out);
+  const invalid = quantity > max;
+  const step = "h-9 w-7 text-xl font-bold text-cyan-800 hover:bg-cyan-50 disabled:opacity-30 sm:w-9";
+  return <tr data-key={row.key} className={invalid ? "bg-rose-50" : quantity ? "bg-cyan-50" : "hover:bg-slate-50"}>
+    <td className="py-2 ps-2 text-start">
+      <bdi className="font-bold">{row.model}</bdi>
+      <div className="text-xs text-slate-600">{[row.brand, !mixed && row.color, row.inactive && "معطّل"].filter(Boolean).join(" · ")}</div>
+    </td>
+    <td>{row.stock}</td>
+    <td>
+      <div dir="ltr" className="inline-flex items-center overflow-hidden rounded-lg border border-navy-soft bg-white focus-within:ring-2 focus-within:ring-teal-500">
+        <button type="button" tabIndex={-1} className={step} disabled={!quantity} aria-label={"إنقاص " + label(row)} onClick={() => change(row.key, quantity - 1)}>−</button>
+        <input aria-label={"كمية " + label(row)} aria-invalid={invalid} inputMode="numeric" data-qty
+          className="h-9 w-10 rounded-md border border-navy-soft bg-navy-deep text-center font-bold sm:w-16"
+          disabled={max <= 0 && !quantity} placeholder="0" value={quantity || ""}
+          onFocus={event => event.currentTarget.select()}
+          onChange={event => {
+            const value = digits(event.target.value.trim());
+            if (/^\d{0,10}$/.test(value)) change(row.key, Number(value));
+          }} />
+        <button type="button" tabIndex={-1} className={step} disabled={quantity >= max} aria-label={"زيادة " + label(row)} onClick={() => change(row.key, quantity + 1)}>+</button>
+      </div>
+    </td>
+    <td className={invalid ? "font-bold text-rose-700" : quantity ? "font-bold text-cyan-800" : "text-slate-500"}>{row.stock + (out ? -quantity : quantity)}</td>
+  </tr>;
+});
+
+export function BulkStockMovementForm({ products, direction, warehouse }: {
+  products: Product[]; direction: string; warehouse?: string;
+}) {
+  const out = direction === MANUAL_STOCK_MOVEMENT_TYPES.STOCK_OUT;
+  const actionName = out ? "الإخراج" : "الإدخال";
+  const [state, action, pending] = useActionState(createBulkStockMovement.bind(null, direction), {});
   const router = useRouter();
-
-  const [lines, setLines] = useState<BulkMovementLine[]>([]);
-  const [selected, setSelected] = useState<AdjustStockProductOption | null>(null);
-  const [quantity, setQuantity] = useState("");
+  const [productId, setProductId] = useState("");
+  const [query, setQuery] = useState("");
+  const [finding, setFinding] = useState(true);
+  const [filter, setFilter] = useState("");
+  const [brand, setBrand] = useState("");
   const [notes, setNotes] = useState("");
+  const [amounts, setAmounts] = useState<Record<string, number>>({});
+  const [edited, setEdited] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const modelSearch = useRef<HTMLInputElement>(null);
+  const table = useRef<HTMLDivElement>(null);
+  const selected = products.find(p => p.id === productId);
+  const data = useMemo(() => products.map(p => ({
+    product: p, rows: targets(p), sku: normalize(p.sku), text: normalize([p.sku,p.name,p.nameAr].join(" ")),
+  })), [products]);
+  const matches = useMemo(() => {
+    const term = normalize(query);
+    return data.filter(item => item.text.includes(term)).sort((a,b) =>
+      Number(b.sku === term) - Number(a.sku === term) || Number(b.product.isActive) - Number(a.product.isActive));
+  }, [data, query]);
+  const rows = data.find(item => item.product.id === productId)?.rows ?? [];
+  const mixed = rows.length > 0 && rows.every(row => ["مشكل","mixed","assorted"].includes(normalize(row.color)));
+  const plain = rows.length === 1 && rows[0]?.key === productId;
+  const brands = [...new Set(rows.map(row => row.brand).filter(Boolean))];
+  const unready = selected?.variantMode === PRODUCT_VARIANT_MODES.PHONE_COMPATIBILITY && selected.variantAllocationStatus !== VARIANT_ALLOCATION_STATUSES.READY;
+  const terms = filter.trim().split(/\s+/).map(normalize);
+  const visible = rows.filter(row => (!brand || brand === row.brand) && (!filter || terms.every(term => normalize(label(row)).includes(term))));
+  const groups = useMemo(() => data.map(({product,rows}) => {
+    const chosen = rows.filter(row => amounts[row.key]);
+    return {product, chosen, total: chosen.reduce((sum,row) => sum + (amounts[row.key] ?? 0), 0)};
+  }).filter(g => g.total), [data, amounts]);
+  const lines = groups.flatMap(group => group.chosen);
+  const total = groups.reduce((sum,g) => sum + g.total,0);
+  const invalid = lines.some(row => (amounts[row.key] ?? 0) > maxQty(row,out));
+  const items = lines.map(row => ({
+    productId: row.product.id, variantId: row.variantId, deviceColorVariantId: row.deviceColorVariantId, quantity: amounts[row.key] ?? 0,
+  }));
 
-  const deviceCombo = useDeviceComboCascade(selected);
-  const phoneVariant = usePhoneVariantCascade(selected);
+  const change = useCallback((key: string, qty: number) => {
+    setFinding(false);
+    setEdited(true);
+    setAmounts(prev => {
+      const next = {...prev};
+      if (qty) next[key] = qty;
+      else delete next[key];
+      return next;
+    });
+  }, []);
 
-  const usesDeviceColor = selected?.inventoryTrackingMode === PRODUCT_INVENTORY_TRACKING_MODES.DEVICE_MODEL_COLOR;
-  const usesPhoneVariant = selected?.variantMode === PRODUCT_VARIANT_MODES.PHONE_COMPATIBILITY;
-  const variantNotReady = Boolean(usesPhoneVariant) && selected?.variantAllocationStatus !== VARIANT_ALLOCATION_STATUSES.READY;
-
+  function focusSearch() {
+    setFinding(true);
+    search.current?.focus();
+    search.current?.select();
+  }
+  function focusQuantity(after?: HTMLInputElement) {
+    const fields = Array.from(table.current?.querySelectorAll<HTMLInputElement>("input[data-qty]:enabled") ?? []);
+    const next = fields[after ? fields.indexOf(after) + 1 : 0];
+    if (next) {
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({block:"nearest"});
+      next.select();
+    } else if (after) focusSearch();
+  }
+  function pick(product: Product, key?: string) {
+    setProductId(product.id);
+    setFilter("");
+    setBrand("");
+    setFinding(false);
+    setQuery("");
+    requestAnimationFrame(() => {
+      if (table.current) table.current.scrollTop = 0;
+      const target = key && table.current?.querySelector<HTMLInputElement>('[data-key="' + CSS.escape(key) + '"] input');
+      if (target) { target.focus(); target.select(); }
+      else if (modelSearch.current) modelSearch.current.focus();
+      else focusQuantity();
+    });
+  }
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) search.current?.focus();
+  }, []);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.key === "F2" && !pending) { event.preventDefault(); focusSearch(); }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [pending]);
   useEffect(() => {
     if (state.success) {
-      setLines([]);
+      setAmounts({});
       setNotes("");
+      setProductId("");
+      setQuery("");
+      setEdited(false);
+      focusSearch();
       router.refresh();
     }
-  }, [state, router]);
+  }, [state,router]);
 
-  function handleSelectProduct(product: AdjustStockProductOption) {
-    setSelected(product);
-    setQuantity("");
-    deviceCombo.reset();
-    phoneVariant.reset();
-  }
-
-  function handleChangeProduct() {
-    setSelected(null);
-    setQuantity("");
-    deviceCombo.reset();
-    phoneVariant.reset();
-  }
-
-  const currentStock = usesDeviceColor
-    ? deviceCombo.resolved?.stock ?? null
-    : usesPhoneVariant
-      ? phoneVariant.resolved?.stock ?? null
-      : selected
-        ? selected.stock
-        : null;
-
-  const targetFullyResolved =
-    Boolean(selected) &&
-    !variantNotReady &&
-    (usesDeviceColor ? Boolean(deviceCombo.resolved) : usesPhoneVariant ? Boolean(phoneVariant.resolved) : true);
-
-  const parsedQuantity = Math.floor(Number(quantity));
-  const canAdd = targetFullyResolved && Number.isFinite(parsedQuantity) && parsedQuantity > 0;
-
-  function handleAddToList() {
-    if (!selected || !canAdd) return;
-
-    const variant = usesPhoneVariant ? phoneVariant.resolved : null;
-    const combo = usesDeviceColor ? deviceCombo.resolved : null;
-    const variantId = variant?.id ?? null;
-    const deviceColorVariantId = combo?.id ?? null;
-    const optionLabel = combo ? `${combo.brandLabel} / ${combo.modelLabel} / ${combo.colorLabel}` : variant ? `${variant.brandLabel} / ${variant.modelLabel}` : null;
-    const stockNow = combo ? combo.stock : variant ? variant.stock : selected.stock;
-    const key = lineKey(selected.id, variantId, deviceColorVariantId);
-
-    setLines((prev) => {
-      // Same exact inventory target added twice — merge quantities into the
-      // existing line instead of creating a second, conflicting one.
-      const alreadyExists = prev.some((line) => lineKey(line.productId, line.variantId, line.deviceColorVariantId) === key);
-      if (alreadyExists) {
-        return prev.map((line) =>
-          lineKey(line.productId, line.variantId, line.deviceColorVariantId) === key ? { ...line, quantity: line.quantity + parsedQuantity } : line,
-        );
-      }
-      return [
-        ...prev,
-        {
-          productId: selected.id,
-          variantId,
-          deviceColorVariantId,
-          label: selected.nameAr ?? selected.name,
-          optionLabel,
-          sku: selected.sku,
-          quantity: parsedQuantity,
-          currentStock: stockNow,
-          thumbnailUrl: selected.thumbnailUrl,
-          thumbnailAlt: selected.thumbnailAlt,
-        },
-      ];
-    });
-
-    // Keep the same product selected (only reset the model/color/quantity
-    // cascade) so adding several colors of the same product doesn't force
-    // re-searching for it every time — "تغيير" above still switches product.
-    setQuantity("");
-    deviceCombo.reset();
-    phoneVariant.reset();
-  }
-
-  function handleRemoveLine(productId: string, variantId: string | null, deviceColorVariantId: string | null) {
-    setLines((prev) => prev.filter((line) => lineKey(line.productId, line.variantId, line.deviceColorVariantId) !== lineKey(productId, variantId, deviceColorVariantId)));
-  }
-
-  function handleLineQuantityChange(productId: string, variantId: string | null, deviceColorVariantId: string | null, value: string) {
-    const next = Math.max(1, Math.floor(Number(value) || 1));
-    setLines((prev) =>
-      prev.map((line) =>
-        lineKey(line.productId, line.variantId, line.deviceColorVariantId) === lineKey(productId, variantId, deviceColorVariantId) ? { ...line, quantity: next } : line,
-      ),
-    );
-  }
-
-  const totalQuantity = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines]);
-
-  const itemsJson = useMemo(
-    () =>
-      JSON.stringify(
-        lines.map((line) => ({
-          productId: line.productId,
-          variantId: line.variantId,
-          deviceColorVariantId: line.deviceColorVariantId,
-          quantity: line.quantity,
-        })),
-      ),
-    [lines],
-  );
-
-  return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <input type="hidden" name="items" value={itemsJson} />
-
-      <div>
-        <p className="mb-1.5 text-sm font-medium text-neutral-bg/80">اختيار الصنف</p>
-        {!selected ? (
-          <ProductQuickPicker products={products} excludeIds={new Set()} onPick={handleSelectProduct} placeholder="ابحث عن منتج..." />
-        ) : (
-          <div className="flex items-center justify-between gap-3 rounded-card border border-navy-soft bg-navy-deep px-3 py-2">
-            <div className="flex items-center gap-3">
-              <ProductThumb product={selected} className="h-10 w-10" />
-              <div>
-                <p className="text-sm text-neutral-bg">
-                  {selected.nameAr ?? selected.name}
-                  {!selected.isActive && <span className="text-neutral-bg/50"> — غير مفعل</span>}
-                </p>
-                <p className="text-xs text-neutral-bg/50">{selected.sku}</p>
-              </div>
+  return <div className="min-w-0 space-y-4">
+    {warehouse && <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-xl text-chrome sm:text-2xl">حركة المخزون</h2>
+      <div className="flex rounded-xl border border-navy-soft bg-white p-1 text-sm font-bold">
+        {[[false,"إدخال","receive"],[true,"إخراج","issue"]].map(([issue,title,path]) =>
+          <Link key={String(path)} href={"/admin/inventory/"+path} aria-current={out === issue ? "page" : undefined}
+            onClick={event => {
+              if (pending || out === issue || (lines.length && !window.confirm("تغيير نوع الحركة يمسح القائمة الحالية دون حفظها. هل تريد المتابعة؟"))) event.preventDefault();
+            }} className={"rounded-lg px-6 py-2 " + (out === issue ? teal : "text-slate-600")}>{title}</Link>)}
+      </div>
+      <span className="text-sm font-semibold text-slate-600">المستودع · <bdi>{warehouse}</bdi></span>
+    </div>}
+    <fieldset disabled={pending} className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,32%)]">
+      <section className={panel + " space-y-3"}>
+        <div className="relative">
+          <input ref={search} type="search" aria-label="بحث الأصناف" placeholder="ابحث باسم الصنف أو الكود" value={query}
+            className={field + " w-full pe-14"} onFocus={() => setFinding(true)}
+            onChange={e => { setQuery(e.target.value); setFinding(true); }}
+            onKeyDown={e => {
+              if (e.key === "Escape") { setFinding(!selected); setQuery(""); }
+              if (e.key === "Enter" && query.trim() && matches[0]?.product.isActive) { e.preventDefault(); pick(matches[0].product); }
+            }} />
+          <kbd className="pointer-events-none absolute end-3 top-2 rounded-md border border-navy-soft px-2 py-1 text-xs text-slate-500">F2</kbd>
+        </div>
+        {finding && <div className={selected ? "max-h-48 overflow-y-auto" : "max-h-[56vh] overflow-y-auto"}>
+          {!matches.length && <p className="p-4 text-center text-sm">لا توجد نتائج</p>}
+          {matches.map(({product:p, rows},i) => <button type="button" key={p.id} disabled={!p.isActive} onClick={()=>pick(p)}
+            className={"flex w-full items-center gap-3 rounded-lg border-b border-navy-soft px-2 py-2 text-start hover:bg-cyan-50 disabled:opacity-50 "+(i===0 && query ? "bg-cyan-50":"")}>
+            <ProductThumb product={p} className="h-10 w-10"/>
+            <span className="min-w-0 flex-1 text-sm font-bold">{p.nameAr || p.name}<bdi className="block text-xs text-slate-500">{p.sku}</bdi></span>
+            <span className="text-sm text-slate-600">{p.isActive ? "المتوفر " + rows.reduce((n,r)=>n+r.stock,0) : "غير مفعّل"}</span>
+          </button>)}
+        </div>}
+        {selected && <>
+          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3">
+            <ProductThumb product={selected} className="h-12 w-12"/>
+            <div className="min-w-0 flex-1"><h3 className="font-extrabold">{selected.nameAr || selected.name}</h3><bdi className="text-xs text-slate-600">{selected.sku}</bdi></div>
+            {mixed && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">مشكّل</span>}
+            <button type="button" onClick={focusSearch} className="rounded-lg border border-navy-soft px-3 py-2 text-sm font-bold text-cyan-800">تغيير</button>
+          </div>
+          {unready ? <p className="text-amber-700">اعتمد توزيع مخزون الموديلات أولًا.</p> : <>
+            {!plain && <div className="flex flex-wrap gap-2">
+              <input ref={modelSearch} className={field+" w-44 flex-1"} type="search" aria-label="بحث الموديلات"
+                placeholder={mixed || !rows.some(r=>r.color) ? "ابحث عن الموديل" : "ابحث عن الموديل أو اللون"}
+                value={filter} onFocus={()=>setFinding(false)} onChange={e=>setFilter(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Enter") focusQuantity();}}/>
+              {brands.length > 1 && <div className="flex max-w-full gap-1 overflow-x-auto">
+                {["",...brands].map(b=><button key={b} type="button" aria-pressed={brand===b} onClick={()=>setBrand(b)}
+                  className={"whitespace-nowrap rounded-lg border border-navy-soft px-3 py-2 text-sm font-bold "+(brand===b?teal:"")}>{b || "الكل"}</button>)}
+              </div>}
+            </div>}
+            <div ref={table} className="max-h-[49vh] scroll-pt-12 overflow-auto rounded-xl border border-navy-soft" onFocus={()=>setFinding(false)}
+              onKeyDown={event=>{
+                if(event.key==="Enter" && event.target instanceof HTMLInputElement) { event.preventDefault(); focusQuantity(event.target); }
+              }}>
+              <table className="w-full text-center text-xs tabular-nums sm:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100"><tr>
+                  <th className="py-3 ps-2 text-start">{plain ? "الصنف" : "الموديل"}</th>
+                  <th>المتوفر</th><th>الكمية</th><th>{out ? "المتبقي" : "بعد الإدخال"}</th>
+                </tr></thead>
+                <tbody className="divide-y divide-navy-soft">
+                  {visible.map(row=><QuantityRow key={row.key} row={row} out={out} mixed={mixed} quantity={amounts[row.key] || 0} change={change} />)}
+                </tbody>
+              </table>
+              {!visible.length && <p className="p-4 text-center text-sm">لا توجد موديلات مطابقة</p>}
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={handleChangeProduct}>
-              تغيير
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {selected && usesPhoneVariant && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select label="الماركة" value={phoneVariant.brandId} onChange={(event) => phoneVariant.pickBrand(event.target.value)}>
-            <option value="">اختر الماركة</option>
-            {phoneVariant.brands.map((brand) => (
-              <option key={brand.id} value={brand.id}>{brand.label}</option>
-            ))}
-          </Select>
-          <Select
-            label="الموديل"
-            value={phoneVariant.modelId}
-            onChange={(event) => phoneVariant.setModelId(event.target.value)}
-            disabled={!phoneVariant.brandId}
-          >
-            <option value="">اختر الموديل</option>
-            {phoneVariant.models.map((variant) => (
-              <option key={variant.phoneModelId} value={variant.phoneModelId}>
-                {variant.modelLabel}
-                {!variant.isActive && " (معطل)"}
-              </option>
-            ))}
-          </Select>
+            <p className="text-xs text-slate-500">Enter للسطر التالي · F2 لصنف آخر · صفر لحذف الكمية</p>
+          </>}
+        </>}
+      </section>
+      <aside className={panel+" space-y-4 xl:sticky xl:top-20"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg">مراجعة {actionName}</h2>
+          <span className="text-xs text-slate-600">{groups.length} أصناف · {lines.length} / 50 سطر</span>
         </div>
-      )}
-
-      {selected && usesDeviceColor && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Select label="الماركة" value={deviceCombo.brandId} onChange={(event) => deviceCombo.pickBrand(event.target.value)}>
-            <option value="">اختر الماركة</option>
-            {deviceCombo.brands.map((brand) => (
-              <option key={brand.id} value={brand.id}>{brand.label}</option>
-            ))}
-          </Select>
-          <Select
-            label="الموديل"
-            value={deviceCombo.modelId}
-            onChange={(event) => deviceCombo.pickModel(event.target.value)}
-            disabled={!deviceCombo.brandId}
-          >
-            <option value="">اختر الموديل</option>
-            {deviceCombo.models.map((model) => (
-              <option key={model.id} value={model.id}>{model.label}</option>
-            ))}
-          </Select>
-          <Select
-            label="اللون"
-            value={deviceCombo.colorId}
-            onChange={(event) => deviceCombo.setColorId(event.target.value)}
-            disabled={!deviceCombo.modelId}
-          >
-            <option value="">اختر اللون</option>
-            {deviceCombo.colors.map((combo) => (
-              <option key={combo.id} value={combo.colorId}>
-                {combo.colorLabel}
-                {!combo.isActive && " (معطل)"}
-              </option>
-            ))}
-          </Select>
+        {!lines.length && <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-600">اكتب الكمية بجانب الموديل لإضافته هنا</p>}
+        <div className="max-h-[36vh] space-y-2 overflow-y-auto">
+          {groups.map(({product,chosen,total}) => <div key={product.id} className="rounded-xl border border-navy-soft">
+            <button type="button" className="flex w-full justify-between gap-2 rounded-t-xl bg-slate-50 p-2 text-start text-sm font-bold" onClick={()=>pick(product)}>
+              <span>{product.nameAr || product.name} <bdi className="text-xs text-slate-500">{product.sku}</bdi></span>
+              <span className="shrink-0 text-cyan-800">{total} قطعة</span>
+            </button>
+            {chosen.map(row=><div key={row.key} className="flex items-center gap-2 px-2 text-sm">
+              <button type="button" onClick={()=>pick(product,row.key)} className="min-w-0 flex-1 py-2 text-start hover:underline">
+                <bdi>{row.key === product.id ? "الكمية" : label(row)}</bdi>
+                {(amounts[row.key] ?? 0) > maxQty(row,out) && <span className="block text-xs text-rose-700">تجاوز الحد المتاح</span>}
+              </button>
+              <strong>{amounts[row.key]}</strong>
+              <button type="button" aria-label={"حذف "+label(row)} onClick={()=>change(row.key,0)}
+                className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 hover:text-rose-600">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+              </button>
+            </div>)}
+          </div>)}
         </div>
-      )}
-
-      {selected && variantNotReady && (
-        <p className="rounded-card border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">
-          هذا المنتج ينتظر اعتماد توزيع مخزون الـVariants من صفحة الـVariants الخاصة به قبل إمكانية تعديل مخزونه من هنا.
-        </p>
-      )}
-
-      {selected && !variantNotReady && (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="rounded-card border border-navy-soft bg-navy-deep px-3 py-2 text-sm text-neutral-bg/80">
-            {isOut ? "المتوفر حالياً" : "الكمية الحالية"}:{" "}
-            <span className="font-semibold text-neutral-bg">{currentStock === null ? "—" : currentStock}</span>
-          </div>
-          <div className="w-28">
-            <Input
-              type="number"
-              min={1}
-              step={1}
-              label="الكمية"
-              disabled={!targetFullyResolved}
-              value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
-            />
-          </div>
-          <Button type="button" disabled={!canAdd} onClick={handleAddToList}>
-            + إضافة للقائمة
-          </Button>
-        </div>
-      )}
-
-      <div className="border-t border-navy-soft pt-4">
-        <p className="mb-2 text-sm font-medium text-neutral-bg/80">الأصناف المختارة</p>
-        {lines.length === 0 ? (
-          <p className="py-6 text-center text-sm text-neutral-bg/50">لم يتم إضافة أصناف بعد</p>
-        ) : (
-          <div className="flex flex-col divide-y divide-navy-soft rounded-card border border-navy-soft bg-navy-deep px-3">
-            {lines.map((line) => (
-              <div key={lineKey(line.productId, line.variantId, line.deviceColorVariantId)} className="flex flex-wrap items-center gap-3 py-3 first:pt-3 last:pb-3">
-                <ProductThumb product={{ ...line, name: line.label }} className="h-10 w-10" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-neutral-bg">
-                    {line.label}
-                    {line.optionLabel && <span> — {line.optionLabel}</span>}
-                  </p>
-                  <p className="text-xs text-neutral-bg/50">
-                    {line.sku} —{" "}
-                    {isOut ? `متوفر: ${line.currentStock}` : `الحالي: ${line.currentStock} ← بعد الإدخال: ${line.currentStock + line.quantity}`}
-                  </p>
-                </div>
-                <div className="w-20">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={isOut ? line.currentStock : undefined}
-                    value={line.quantity}
-                    onChange={(event) => handleLineQuantityChange(line.productId, line.variantId, line.deviceColorVariantId, event.target.value)}
-                    aria-label="الكمية"
-                  />
-                </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => handleRemoveLine(line.productId, line.variantId, line.deviceColorVariantId)}>
-                  حذف
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {lines.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-bg/70">
-            <span>إجمالي عدد السطور: {lines.length}</span>
-            <span>إجمالي القطع: {totalQuantity}</span>
-          </div>
-        )}
-      </div>
-
-      <Textarea
-        name="notes"
-        label={isOut ? "سبب الإخراج / ملاحظات (اختياري)" : "سبب الإدخال / ملاحظات (اختياري)"}
-        rows={3}
-        value={notes}
-        onChange={(event) => setNotes(event.target.value)}
-      />
-
-      {state.error && (
-        <p className="whitespace-pre-line text-sm text-rose-600" role="alert">
-          {state.error}
-        </p>
-      )}
-      {state.success && <p className="text-sm text-emerald-600">{state.success}</p>}
-
-      <Button type="submit" disabled={isPending || lines.length === 0} className="w-full sm:w-auto">
-        {isPending && <Spinner />}
-        {isPending
-          ? isOut
-            ? "جارٍ الإخراج..."
-            : "جارٍ الإدخال..."
-          : `${isOut ? "إخراج" : "إدخال"} جميع الأصناف${lines.length > 0 ? ` (${lines.length})` : ""}`}
-      </Button>
-    </form>
-  );
+        <p aria-live="polite" className="flex items-center justify-between border-y border-navy-soft py-3 font-bold">إجمالي القطع <strong className="text-2xl text-cyan-800">{total}</strong></p>
+        <form action={action} className="space-y-3">
+          <input type="hidden" name="items" value={JSON.stringify(items)}/>
+          <label className="block text-sm">ملاحظات (اختياري)
+            <textarea className={field+" mt-2 w-full"} name="notes" rows={2} maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)}/>
+          </label>
+          {invalid && <p role="alert" className="text-sm text-rose-700">راجع الكميات التي تجاوزت الحد المتاح.</p>}
+          {lines.length > 50 && <p role="alert" className="text-sm text-rose-700">الحد 50 سطرًا للحركة الواحدة. احذف السطور الزائدة قبل التأكيد.</p>}
+          {state.error && <p role="alert" className="whitespace-pre-line text-sm text-rose-700">{state.error}</p>}
+          {!edited && state.success && <p role="status" className="text-sm text-emerald-700">{state.success}</p>}
+          <button type="submit" disabled={pending || !lines.length || invalid || lines.length > 50}
+            className={teal+" w-full rounded-xl py-3 text-base font-extrabold disabled:opacity-50"}>
+            {pending ? "جارٍ الحفظ…" : "تأكيد "+actionName}
+          </button>
+        </form>
+      </aside>
+    </fieldset>
+  </div>;
 }
