@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Cairo, Inter } from "next/font/google";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
 import { SupportBanner } from "@/components/admin/users/SupportBanner";
+import {Install} from "@/components/layout/Install";
 import "./globals.css";
 
 const cairo = Cairo({
@@ -19,6 +20,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Ovi Mobile",
+  icons:{apple:"/ovi-180.png"},
+  appleWebApp:{capable:true,title:"Ovi Mobile"},
   description: "إكسسوارات موبايل مميزة — بيع بالتجزئة والجملة",
 };
 
@@ -42,6 +45,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
+        <Install/>
         <SupportBanner />
         {children}
       </body>

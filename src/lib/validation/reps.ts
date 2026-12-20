@@ -45,7 +45,7 @@ export const repStockTransferBatchSchema = z.object({
   items: z
     .array(transferLineSchema)
     .min(1, "يجب إضافة منتج واحد على الأقل")
-    .max(100, "عدد كبير جداً من المنتجات في عملية نقل واحدة (الحد الأقصى 100 صنف) — قسّمها إلى أكثر من عملية"),
+    .max(500, "عدد كبير جداً من المنتجات في عملية نقل واحدة (الحد الأقصى 500 صنف) — قسّمها إلى أكثر من عملية"),
   notes: z.string().max(500, "الملاحظات طويلة جداً").optional(),
   loadType: z.enum(["CAR_STOCK", "CUSTOMER_ORDER"]).optional(),
   customerName: z.string().trim().max(200, "اسم الزبون طويل جداً").optional(),

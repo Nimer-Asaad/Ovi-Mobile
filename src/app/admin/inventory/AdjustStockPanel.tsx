@@ -14,6 +14,7 @@ const MODES = {
 } as const;
 
 interface AdjustStockPanelProps {
+  owner:string;
   products: AdjustStockProductOption[];
   selectedProductId?: string;
 }
@@ -39,7 +40,7 @@ interface AdjustStockPanelProps {
  * productId=...) — that link's intent is "fix this one product's count",
  * which only the Correction form can act on directly; otherwise defaults to
  * IN, the most common way an admin opens this page cold. */
-export function AdjustStockPanel({ products, selectedProductId }: AdjustStockPanelProps) {
+export function AdjustStockPanel({ owner, products, selectedProductId }: AdjustStockPanelProps) {
   const [mode, setMode] = useState<string>(selectedProductId ? MODES.CORRECTION : MODES.IN);
 
   return (
@@ -68,8 +69,8 @@ export function AdjustStockPanel({ products, selectedProductId }: AdjustStockPan
         ))}
       </div>
 
-      {mode === MODES.IN && <BulkStockMovementForm products={products} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_IN} />}
-      {mode === MODES.OUT && <BulkStockMovementForm products={products} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_OUT} />}
+      {mode === MODES.IN && <BulkStockMovementForm owner={owner} products={products} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_IN} />}
+      {mode === MODES.OUT && <BulkStockMovementForm owner={owner} products={products} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_OUT} />}
       {mode === MODES.CORRECTION && <AdjustStockForm products={products} selectedProductId={selectedProductId} />}
     </div>
   );

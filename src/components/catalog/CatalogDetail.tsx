@@ -1,3 +1,4 @@
+import {Notify} from "./Notify";
 import { repCatalogPrice } from "@/lib/rep-catalog-price";
 import { RepPriceSwitch } from "./RepPrices";
 import { CardCart } from "@/components/cart/CardCart";
@@ -106,6 +107,7 @@ export default async function CatalogDetail({ params, representative = false }: 
 
             <div className="flex min-w-0 flex-col gap-4">
               <ProductPurchasePanel {...panel} />
+              {!representative && user?.role==="WHOLESALE_MERCHANT" && user.merchantStatus==="APPROVED" && !user.supportAdminId && totalStock===0 && <Notify key={product.id} id={product.id} publicKey={process.env.VAPID_PUBLIC_KEY||""}/>}
               {!representative && <WishlistButton productId={product.id} initialSaved={initialSaved} isAuthenticated={Boolean(user)} />}
             </div>
           </div>

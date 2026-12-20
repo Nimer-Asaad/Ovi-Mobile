@@ -82,8 +82,8 @@ const QuantityRow = memo(function QuantityRow({ row, quantity, out, mixed, chang
   </tr>;
 });
 
-export function BulkStockMovementForm({ products, direction, warehouse }: {
-  products: Product[]; direction: string; warehouse?: string;
+export function BulkStockMovementForm({ owner, products, direction, warehouse }: {
+  owner:string; products: Product[]; direction: string; warehouse?: string;
 }) {
   const out = direction === MANUAL_STOCK_MOVEMENT_TYPES.STOCK_OUT;
   const actionName = out ? "الإخراج" : "الإدخال";
@@ -104,6 +104,35 @@ export function BulkStockMovementForm({ products, direction, warehouse }: {
   const data = useMemo(() => products.map(p => ({
     product: p, rows: targets(p), sku: normalize(p.sku), text: normalize([p.sku,p.name,p.nameAr].join(" ")),
   })), [products]);
+  const draftKey="ovi:draft:"+owner+":"+direction;
+  const [draftId,setDraftId]=useState("");
+  const [saved,setSaved]=useState<{id:string;amounts:Record<string,number>;notes:string}|null>(null);
+  const [warning,setWarning]=useState("");
+  useEffect(()=>{
+    try{
+      const v=JSON.parse(localStorage.getItem(draftKey)||"null");
+      if(v && Date.now()-v.time<86400000 && typeof v.notes==="string" && v.amounts && typeof v.id==="string")setSaved(v);
+      else localStorage.removeItem(draftKey);
+    }catch{setWarning("التخزين المحلي غير متاح")}
+  },[draftKey]);
+  function forget(){
+    setSaved(null);setDraftId("");
+    try{localStorage.removeItem(draftKey)}catch{setWarning("تعذر حذف المسودة")}
+  }
+  function restore(){
+    if(!saved || ((notes||Object.keys(amounts).length)&&!confirm("استبدال المدخلات الحالية بالمسودة؟")))return;
+    const keys=new Set(data.flatMap(p=>p.rows.map(row=>row.key)));
+    const entries=Object.entries(saved.amounts).filter(([k,n])=>keys.has(k)&&Number.isSafeInteger(n)&&n>0);
+    if(entries.length!==Object.keys(saved.amounts).length)setWarning("بعض الأصناف لم تعد موجودة، راجع القائمة قبل التأكيد");
+    setAmounts(Object.fromEntries(entries));setNotes(saved.notes);setDraftId(saved.id);setSaved(null);setEdited(true);
+  }
+  useEffect(()=>{
+    if(!draftId)return;
+    try{
+      if(!Object.keys(amounts).length&&!notes)localStorage.removeItem(draftKey);
+      else localStorage.setItem(draftKey,JSON.stringify({id:draftId,notes,amounts,time:Date.now()}));
+    }catch{setWarning("تعذر حفظ المسودة على هذا الجهاز")}
+  },[draftKey,draftId,amounts,notes]);
   const matches = useMemo(() => {
     const term = normalize(query);
     return data.filter(item => item.text.includes(term)).sort((a,b) =>
@@ -178,6 +207,7 @@ export function BulkStockMovementForm({ products, direction, warehouse }: {
   }, [pending]);
   useEffect(() => {
     if (state.success) {
+      if(draftId)forget();
       setAmounts({});
       setNotes("");
       setProductId("");
@@ -186,6 +216,8 @@ export function BulkStockMovementForm({ products, direction, warehouse }: {
       focusSearch();
       router.refresh();
     }
+    // Reset only on a fresh server response.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state,router]);
 
   return <div className="min-w-0 space-y-4">
@@ -195,11 +227,17 @@ export function BulkStockMovementForm({ products, direction, warehouse }: {
         {[[false,"إدخال","receive"],[true,"إخراج","issue"]].map(([issue,title,path]) =>
           <Link key={String(path)} href={"/admin/inventory/"+path} aria-current={out === issue ? "page" : undefined}
             onClick={event => {
-              if (pending || out === issue || (lines.length && !window.confirm("تغيير نوع الحركة يمسح القائمة الحالية دون حفظها. هل تريد المتابعة؟"))) event.preventDefault();
+              if (pending || out === issue || (!draftId && lines.length && !window.confirm("تغيير نوع الحركة يمسح القائمة الحالية دون حفظها. هل تريد المتابعة؟"))) event.preventDefault();
             }} className={"rounded-lg px-6 py-2 " + (out === issue ? teal : "text-slate-600")}>{title}</Link>)}
       </div>
       <span className="text-sm font-semibold text-slate-600">المستودع · <bdi>{warehouse}</bdi></span>
     </div>}
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      {saved ? <><button disabled={pending} type="button" className={teal+" rounded-xl px-4 py-2"} onClick={restore}>استرجاع مسودة {actionName} ({Object.keys(saved.amounts).length} سطر)</button>
+      <button disabled={pending} type="button" onClick={forget}>حذف المسودة</button></> :
+      <label className="flex items-center gap-2"><input type="checkbox" disabled={pending} checked={!!draftId} onChange={e=>e.target.checked?setDraftId(crypto.randomUUID()):forget()}/>حفظ تلقائي لهذه الحركة على هذا الجهاز لمدة ٢٤ ساعة</label>}
+      {warning && <span role="alert">{warning}</span>}
+    </div>
     <fieldset disabled={pending} className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,32%)]">
       <section className={panel + " space-y-3"}>
         <div className="relative">
@@ -261,7 +299,7 @@ export function BulkStockMovementForm({ products, direction, warehouse }: {
       <aside className={panel+" space-y-4 xl:sticky xl:top-20"}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg">مراجعة {actionName}</h2>
-          <span className="text-xs text-slate-600">{groups.length} أصناف · {lines.length} / 50 سطر</span>
+          <span className="text-xs text-slate-600">{groups.length} أصناف · {lines.length} / 500 سطر</span>
         </div>
         {!lines.length && <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-600">اكتب الكمية بجانب الموديل لإضافته هنا</p>}
         <div className="max-h-[36vh] space-y-2 overflow-y-auto">
@@ -285,15 +323,16 @@ export function BulkStockMovementForm({ products, direction, warehouse }: {
         </div>
         <p aria-live="polite" className="flex items-center justify-between border-y border-navy-soft py-3 font-bold">إجمالي القطع <strong className="text-2xl text-cyan-800">{total}</strong></p>
         <form action={action} className="space-y-3">
+          <input type="hidden" name="draftId" value={draftId}/>
           <input type="hidden" name="items" value={JSON.stringify(items)}/>
           <label className="block text-sm">ملاحظات (اختياري)
             <textarea className={field+" mt-2 w-full"} name="notes" rows={2} maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)}/>
           </label>
           {invalid && <p role="alert" className="text-sm text-rose-700">راجع الكميات التي تجاوزت الحد المتاح.</p>}
-          {lines.length > 50 && <p role="alert" className="text-sm text-rose-700">الحد 50 سطرًا للحركة الواحدة. احذف السطور الزائدة قبل التأكيد.</p>}
+          {lines.length > 500 && <p role="alert" className="text-sm text-rose-700">الحد 500 سطرًا للحركة الواحدة. احذف السطور الزائدة قبل التأكيد.</p>}
           {state.error && <p role="alert" className="whitespace-pre-line text-sm text-rose-700">{state.error}</p>}
           {!edited && state.success && <p role="status" className="text-sm text-emerald-700">{state.success}</p>}
-          <button type="submit" disabled={pending || !lines.length || invalid || lines.length > 50}
+          <button type="submit" disabled={pending || !lines.length || invalid || lines.length > 500}
             className={teal+" w-full rounded-xl py-3 text-base font-extrabold disabled:opacity-50"}>
             {pending ? "جارٍ الحفظ…" : "تأكيد "+actionName}
           </button>

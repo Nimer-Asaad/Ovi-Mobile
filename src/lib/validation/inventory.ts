@@ -60,7 +60,7 @@ export const bulkStockMovementSchema = z.object({
   items: z
     .array(bulkStockMovementLineSchema)
     .min(1, "يجب إضافة صنف واحد على الأقل")
-    .max(50, "عدد كبير جداً من الأصناف في عملية واحدة"),
+    .max(500, "عدد كبير جداً من الأصناف في عملية واحدة"),
   notes: z.string().max(500, "الملاحظات طويلة جداً").optional(),
 });
 

@@ -12,6 +12,7 @@ export interface RepMerchantSummary {
   region: string | null;
   phone: string | null;
   status: string;
+  lastPaid:number;
   balanceCents: number;
 }
 
@@ -37,7 +38,7 @@ export async function getMerchantsForRep(repId: string, region?: string): Promis
         select: {
           openingBalanceCents: true,
           orders: { select: { status: true, totalCents: true } },
-          payments: { select: { amountCents: true, discountCents: true, cancellation: { select: { id: true } } } },
+          payments: { select: { createdAt:true, amountCents: true, discountCents: true, cancellation: { select: { id: true } } } },
           salesReturns: { select: { totalCreditCents: true, reversal: { select: { id: true } } } },
         },
       },
@@ -50,6 +51,7 @@ export async function getMerchantsForRep(repId: string, region?: string): Promis
     region: merchant.region,
     phone: merchant.contactPhone ?? merchant.user?.phone ?? null,
     status: merchant.status,
+    lastPaid: merchant.account?.payments.reduce((last,p)=>p.cancellation?last:Math.max(last,p.createdAt.getTime()),0)??0,
     balanceCents: merchant.account ? getAccountBalanceCents(merchant.account) : 0,
   }));
 }

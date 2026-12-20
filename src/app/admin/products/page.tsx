@@ -89,6 +89,7 @@ export default async function AdminProductsPage() {
         subtitle="إدارة كتالوج المنتجات"
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <LinkButton href="/admin/products/prices" variant="outline">تعديل الأسعار الجماعي</LinkButton>
             <LinkButton href="/admin/products/compatibility" variant="outline">
               توافق الأجهزة
             </LinkButton>

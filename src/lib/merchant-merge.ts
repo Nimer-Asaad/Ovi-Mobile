@@ -285,6 +285,7 @@ export async function mergeMerchants(
   // ---- MOVE: RepCustomerOrder — a purely display/grouping identity for
   // /admin/reps/[id] (no financial data of its own), reassigned the same
   // way.
+  await tx.merchantVisit.updateMany({where:{merchantId:sourceMerchantId},data:{merchantId:targetMerchantId}});
   await tx.repCustomerOrder.updateMany({ where: { merchantId: sourceMerchantId }, data: { merchantId: targetMerchantId } });
 
   // ---- MOVE: AccountPayment — accountId only. receiptNumber, amountCents,

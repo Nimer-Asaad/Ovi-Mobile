@@ -21,13 +21,27 @@ export default async function AdminRepAssignStockPage({ params }: AdminRepAssign
 
   const rep = await prisma.salesRepresentative.findUnique({
     where: { id },
-    select: { id: true, user: { select: { name: true } } },
+    select: { id: true, carStockLocation: { select: { id:true } }, user: { select: { name: true } } },
   });
 
   if (!rep) {
     notFound();
   }
 
+  // Track physical units since the start of the rolling week. A load
+  // offsets earlier sales only, never sales made afterwards.
+  const car = rep.carStockLocation?.id;
+  const moves = car ? await prisma.stockMovement.findMany({
+    where: { createdAt: {gte:new Date(Date.now()-7*86400000)}, OR:[
+      {fromLocationId:car, type:{in:["SALE_OUT","SALES_RETURN_REVERSAL_OUT"]}},
+      {toLocationId:car,type:"RETURN_IN"},
+      {toLocationId:car,type:"REP_ASSIGNMENT", OR:[{transferBatchId:null},{transferBatch:{loadType:"CAR_STOCK"}}]}
+    ] },
+    orderBy:[{createdAt:"asc"},{id:"asc"}],
+    select:{productId:true,quantity:true,fromLocationId:true}
+  }) : [];
+  const demand:Record<string,number> = {};
+  for(const m of moves) demand[m.productId]=Math.max(0,(demand[m.productId]??0)+(m.fromLocationId===car?1:-1)*m.quantity);
   const warehouse = await getMainWarehouse();
   const traderContacts = await getRepTraderContactsForSaleForm(rep.id);
 
@@ -74,6 +88,7 @@ export default async function AdminRepAssignStockPage({ params }: AdminRepAssign
   // color at all (see repStockTransferSchema for the same reasoning).
   const options: AssignStockProductOption[] = products.map((product) => ({
     id: product.id,
+    requiresChoice: product.variantMode==="PHONE_COMPATIBILITY"||product.inventoryTrackingMode==="DEVICE_MODEL_COLOR",
     sku: product.sku,
     name: product.name,
     nameAr: product.nameAr,
@@ -104,7 +119,7 @@ export default async function AdminRepAssignStockPage({ params }: AdminRepAssign
         title="تحميل مخزون إلى السيارة"
         subtitle={`انقل من ${warehouse.name} إلى سيارة ${rep.user.name} — ينشئ سجل حركة يمكن طباعته كإشعار تحويل`}
       />
-      <AssignStockForm repId={rep.id} products={options} traderContacts={traderContacts} />
+      <AssignStockForm demand={demand} repId={rep.id} products={options} traderContacts={traderContacts} />
     </div>
   );
 }

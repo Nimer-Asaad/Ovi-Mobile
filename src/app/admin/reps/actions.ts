@@ -372,7 +372,7 @@ export async function assignStockToRep(
       }
 
       return createdBatch;
-    });
+    }, { timeout: 90000 });
     batchId = batch.id;
   } catch (err) {
     if (err instanceof Error && err.message === "INACTIVE_VARIANT") {

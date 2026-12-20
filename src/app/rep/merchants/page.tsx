@@ -1,3 +1,4 @@
+import {Visit} from "./Visit";
 import { requireEffectiveRepresentative } from "@/lib/auth/impersonation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Input } from "@/components/ui/Input";
@@ -11,7 +12,7 @@ import { getMerchantStatusLabel, getMerchantStatusBadgeVariant } from "@/lib/mer
 import { getMerchantsForRep, getRepMerchantRegions } from "@/lib/rep-merchants";
 
 interface RepMerchantsPageProps {
-  searchParams: Promise<{ region?: string; q?: string; payment?: string }>;
+  searchParams: Promise<{ region?: string; q?: string; sort?:string; payment?: string }>;
 }
 
 /** Merchants assigned to the signed-in rep (Merchant.assignedRepId) — see
@@ -24,7 +25,7 @@ interface RepMerchantsPageProps {
  * search+filter page in this app. */
 export default async function RepMerchantsPage({ searchParams }: RepMerchantsPageProps) {
   const effectiveRep = await requireEffectiveRepresentative();
-  const { region, q, payment } = await searchParams;
+  const { region, q, sort, payment } = await searchParams;
   const trimmedQuery = q?.trim().toLowerCase();
 
   const [allMerchants, regions] = await Promise.all([
@@ -37,12 +38,16 @@ export default async function RepMerchantsPage({ searchParams }: RepMerchantsPag
         (merchant) => merchant.businessName.toLowerCase().includes(trimmedQuery) || (merchant.phone ?? "").toLowerCase().includes(trimmedQuery),
       )
     : allMerchants;
+  if(sort==="debt")merchants.sort((a,b)=>b.balanceCents-a.balanceCents);
+  if(sort==="payment")merchants.sort((a,b)=>a.lastPaid-b.lastPaid);
+  if(sort==="region")merchants.sort((a,b)=>(a.region||"").localeCompare(b.region||"","ar"));
 
   return (
     <div className="flex flex-col gap-6">
       {payment === "1" ? <PageHeader title="تسجيل دفعة" subtitle="اختر التاجر لتسجيل المبلغ والخصم" /> : <PageHeader title="التجار" subtitle="التجار المعينون لك — بيع، تسجيل دفعة، أو مراجعة كشف الحساب" />}
 
-      <form method="GET" className="grid grid-cols-1 gap-3 rounded-card border border-navy-soft bg-navy-surface p-4 sm:grid-cols-3">
+      <LinkButton href="/rep/visits" variant="outline">سجل الزيارات</LinkButton>
+      <form method="GET" className="grid grid-cols-1 gap-3 rounded-card border border-navy-soft bg-navy-surface p-4 sm:grid-cols-4">
         {payment === "1" && <input type="hidden" name="payment" value="1" />}
         <Input name="q" label="ابحث بالاسم أو الهاتف" defaultValue={q ?? ""} placeholder="اسم التاجر أو رقم الهاتف..." />
         {regions.length > 0 && (
@@ -55,6 +60,10 @@ export default async function RepMerchantsPage({ searchParams }: RepMerchantsPag
             ))}
           </Select>
         )}
+        <Select name="sort" label="الترتيب" defaultValue={sort||""}>
+          <option value="">الاسم</option><option value="debt">أكبر دين</option>
+          <option value="payment">الأقدم دفعاً (بدون دفعات أولاً)</option><option value="region">المنطقة</option>
+        </Select>
         <div className="flex items-end">
           <Button type="submit" className="w-full sm:w-auto">
             تصفية
@@ -92,6 +101,8 @@ export default async function RepMerchantsPage({ searchParams }: RepMerchantsPag
                 </p>
               </div>
 
+              <small>{merchant.lastPaid?"آخر دفعة "+new Date(merchant.lastPaid).toLocaleDateString("ar-EG",{timeZone:"Asia/Hebron"}):"لا توجد دفعات"}</small>
+              <Visit id={merchant.id}/>
               <div className="mt-auto grid grid-cols-2 gap-2">
                 {merchant.status === MERCHANT_STATUSES.APPROVED ? (
                   <LinkButton href={`/rep/sales/new?merchantId=${merchant.id}`} size="sm" className="w-full sm:w-auto">

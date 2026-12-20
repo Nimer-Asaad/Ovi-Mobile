@@ -17,9 +17,9 @@ import { BulkStockMovementForm } from "../BulkStockMovementForm";
  * real authorization boundary is createBulkStockMovement's own requireRole,
  * not this page rendering only one direction. */
 export default async function AdminInventoryReceivePage() {
-  await requireRole([ROLES.ADMIN, ROLES.ADMIN_ASSISTANT]);
+  const actor=await requireRole([ROLES.ADMIN, ROLES.ADMIN_ASSISTANT]);
 
   const [warehouse, options] = await Promise.all([getMainWarehouse(), getWarehouseStockProductOptions()]);
 
-  return <BulkStockMovementForm products={options} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_IN} warehouse={warehouse.name} />;
+  return <BulkStockMovementForm owner={actor.id} products={options} direction={MANUAL_STOCK_MOVEMENT_TYPES.STOCK_IN} warehouse={warehouse.name} />;
 }

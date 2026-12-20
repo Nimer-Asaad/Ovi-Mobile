@@ -215,6 +215,7 @@ export default async function AdminRepDetailPage({ params }: AdminRepDetailPageP
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="mb-3">عمليات السيارة</h2>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <LinkButton href={"/admin/reps/"+rep.id+"/visits"} variant="outline">سجل الزيارات</LinkButton>
           <LinkButton href={"/admin/reps/" + rep.id + "/assign-stock"} className="px-1">+ تعبئة السيارة</LinkButton>
           <LinkButton href={"/admin/reps/" + rep.id + "/return-stock"} variant="outline" className="px-1">إرجاع من السيارة</LinkButton>
           <LinkButton href={"/admin/reps/" + rep.id + "/sales/new"} variant="secondary" className="px-1">تسجيل بيع</LinkButton>

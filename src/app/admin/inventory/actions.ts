@@ -427,13 +427,16 @@ export async function createBulkStockMovement(
 
   try {
     await prisma.$transaction(async (tx) => {
+      const draft=formData.get("draftId")?.toString();
+      const id=draft && /^[a-f0-9-]{36}$/.test(draft) ? ["draft",actor.id,direction,draft].join("_") : undefined;
+      if(id && await tx.manualInventoryBatch.findUnique({where:{id}})) throw new StockActionError("تم تسجيل هذه المسودة سابقاً، راجع سجل الحركات قبل إدخال أي كميات أخرى");
       // One ManualInventoryBatch groups every line this submission creates
       // — the batch-level unit a correction later cancels/reverses as one
       // atomic operation (see src/lib/manual-inventory-correction.ts).
       // Created once per submission, before the per-line loop, so every
       // line below can point its own manualBatchId at the same batch.id.
       const batch = await tx.manualInventoryBatch.create({
-        data: { movementType: direction, createdById: actor.id },
+        data: { id, movementType: direction, createdById: actor.id },
       });
 
       for (const line of lines) {
@@ -468,7 +471,7 @@ export async function createBulkStockMovement(
           toLocationId: isOut ? undefined : warehouse.id,
         });
       }
-    });
+    }, { timeout: 90000 });
   } catch (err) {
     if (err instanceof StockActionError) return { error: err.message };
     throw err;

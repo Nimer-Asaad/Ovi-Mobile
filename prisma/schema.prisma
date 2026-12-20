@@ -38,6 +38,7 @@ datasource db {
 /// Role values: "ADMIN" | "RETAIL_CUSTOMER" | "WHOLESALE_MERCHANT" | "SALES_REPRESENTATIVE"
 /// See src/lib/constants.ts -> ROLES
 model User {
+  watches RestockWatch[]
   id           String    @id @default(cuid())
   role         String
   name         String
@@ -94,6 +95,7 @@ model User {
 /// a separate parallel model. Display code prefers user.name/user.phone when
 /// userId is set and falls back to businessName/contactPhone otherwise.
 model Merchant {
+  visits MerchantVisit[]
   id            String               @id @default(cuid())
   userId        String?              @unique
   user          User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -146,6 +148,7 @@ model Merchant {
 }
 
 model SalesRepresentative {
+  visits MerchantVisit[]
   id           String   @id @default(cuid())
   userId       String   @unique
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -381,6 +384,7 @@ model ProductColorOption {
 }
 
 model Product {
+  watches RestockWatch[]
   id            String    @id @default(cuid())
   sku           String    @unique
   name          String
@@ -1544,4 +1548,33 @@ model SalesReturnItem {
   @@index([orderItemId])
   @@index([salesReturnId])
   @@map("sales_return_items")
+}
+
+model MerchantVisit {
+  id String @id @default(cuid())
+  repId String
+  rep SalesRepresentative @relation(fields:[repId], references:[id])
+  merchantId String
+  merchant Merchant @relation(fields:[merchantId], references:[id])
+  actorId String
+  note String
+  createdAt DateTime @default(now())
+  @@index([repId,createdAt])
+  @@index([merchantId])
+}
+
+model RestockWatch {
+  endpoint String
+  p256dh String
+  auth String
+  attempts Int @default(0)
+  nextTry DateTime @default(now())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  productId String
+  product Product @relation(fields:[productId],references:[id],onDelete:Cascade)
+  createdAt DateTime @default(now())
+  @@id([endpoint,productId])
+  @@index([productId])
+  @@index([userId])
 }

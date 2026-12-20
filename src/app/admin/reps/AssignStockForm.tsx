@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import type { RepTraderContact } from "@/lib/rep-merchants";
 
 export interface AssignStockProductOption extends PickableProduct {
+  requiresChoice:boolean;
   /** Non-variant warehouse stock — a phone-variant or device-color-combo
    * product's stock lives per-option on variantOptions[].stock /
    * deviceColorVariantOptions[].stock instead. */
@@ -19,6 +20,7 @@ export interface AssignStockProductOption extends PickableProduct {
 }
 
 interface AssignStockFormProps {
+  demand: Record<string,number>;
   repId: string;
   products: AssignStockProductOption[];
   /** This rep's known traders (real merchants + login-less ones already
@@ -66,7 +68,7 @@ function lineKey(productId: string, variantId: string | null, deviceColorVariant
  * server never trusts this and re-validates independently. loadType=
  * CAR_STOCK never touches any of this — no merchant/customer identity is
  * required or read for a plain warehouse-to-car transfer. */
-export function AssignStockForm({ repId, products, traderContacts }: AssignStockFormProps) {
+export function AssignStockForm({ demand, repId, products, traderContacts }: AssignStockFormProps) {
   const action = assignStockToRep.bind(null, repId);
   const [state, formAction, isPending] = useActionState(action, initialState);
   const [lines, setLines] = useState<TransferLine[]>([]);
@@ -135,6 +137,21 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
         lineKey(line.productId, line.variantId, line.deviceColorVariantId) === lineKey(productId, variantId, deviceColorVariantId) ? { ...line, quantity: Math.min(line.maxStock, quantity) } : line,
       ),
     );
+  }
+
+  const [suggesting,setSuggesting]=useState(false);
+  const suggestions=products.filter(p=>(demand[p.id]??0)>0);
+  function refill(){
+    const next=[...lines];
+    for(const product of suggestions){
+      if(groups.has(product.id) || next.length>=500) continue;
+      const choices=optionsFor(product,[]);
+      const choice=choices[0];
+      if(choices.length!==1 || !choice?.maxStock)continue;
+      next.push({...choice,quantity:Math.min(choice.maxStock,demand[product.id]??0)});
+    }
+    setLines(next);
+    setSuggesting(true);
   }
 
   const itemsJson = useMemo(
@@ -230,6 +247,17 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
         </div>
       )}
 
+      {!isCustomerOrder && <section className="space-y-2 rounded-2xl border border-navy-soft p-4">
+        <Button type="button" variant="outline" disabled={isPending || !suggestions.length} onClick={refill}>تعبئة حسب مبيعات آخر ٧ أيام ({suggestions.length})</Button>
+        <p className="text-xs leading-6">نخصم المردود والتعبئات اللاحقة من المبيعات. بنودك الحالية محفوظة. راجع الكميات قبل التخصيص.</p>
+        {suggesting && <div className="max-h-64 overflow-auto divide-y">{suggestions.map(p=>{
+          const left=(demand[p.id]??0)-sum(groups.get(p.id)??[]);
+          if(left<=0)return null;
+          const stock=optionsFor(p,[]).reduce((n,o)=>n+o.maxStock,0);
+          return <button key={p.id} type="button" disabled={!stock} className="flex w-full justify-between gap-2 py-3 text-start text-sm" onClick={()=>setEditing(p)}>
+            <span>{p.nameAr||p.name} · {p.sku} · متبقي {left}</span><strong>{stock?"توزيع الكمية ←":"نفد بالمستودع"}</strong></button>
+        })}</div>}
+      </section>}
       <div>
         <Input label="إضافة صنف" placeholder="ابحث باسم المنتج أو رمزه…" value={search} onChange={e => setSearch(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }} />
@@ -251,7 +279,7 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
         }} />}
       {lines.length > 0 && <div className="space-y-3">
         <div className="flex justify-between rounded-xl bg-chrome p-4 font-bold text-white" aria-live="polite">
-          <span>المنتجات ({groups.size})</span><span>إجمالي الحمولة {sum(lines)} قطعة</span>
+          <span>المنتجات ({groups.size}) · {lines.length} / 500 سطر</span><span>إجمالي الحمولة {sum(lines)} قطعة</span>
         </div>
         {Array.from(groups, ([id, rows]) => <div key={id} className="divide-y rounded-xl border px-3">
           <div className="flex flex-wrap items-center gap-2 py-3 text-sm font-bold">
@@ -288,6 +316,7 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
         </div>)}
       </div>}
 
+      {lines.length>500 && <p role="alert">الحد 500 سطر لكل حمولة</p>}
       <Textarea name="notes" label="ملاحظات / السبب (اختياري)" rows={3} />
 
       {state.error && (
@@ -298,7 +327,7 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
 
       <Button
         type="submit"
-        disabled={isPending || lines.length === 0 || (isCustomerOrder && (customerName.trim().length < 2 || !hasMerchantIdentity))}
+        disabled={isPending || lines.length>500 || lines.length === 0 || (isCustomerOrder && (customerName.trim().length < 2 || !hasMerchantIdentity))}
       >
         {isPending && <Spinner />}
         {isPending ? "جارٍ الحفظ..." : `تخصيص المخزون${lines.length > 0 ? ` · ${sum(lines)} قطعة` : ""}`}
@@ -309,6 +338,21 @@ export function AssignStockForm({ repId, products, traderContacts }: AssignStock
 
 function sum(rows: TransferLine[]) {
   return rows.reduce((total, row) => total + row.quantity, 0);
+}
+
+function optionsFor(product:AssignStockProductOption, existing:TransferLine[]){
+    function row(variantId: string | null, deviceColorVariantId: string | null, optionLabel: string | null, stock = 0): TransferLine {
+      return {
+        productId: product.id, label: product.nameAr || product.name, sku: product.sku,
+        thumbnailUrl: product.thumbnailUrl, thumbnailAlt: product.thumbnailAlt,
+        variantId, deviceColorVariantId, optionLabel, maxStock: Math.max(0, stock),
+        quantity: existing.find(l => l.variantId === variantId && l.deviceColorVariantId === deviceColorVariantId)?.quantity ?? 0,
+      };
+    }
+    if (product.deviceColorVariantOptions?.length) return product.deviceColorVariantOptions.map(c =>
+      row(null, c.id, [c.brandLabel, c.modelLabel, c.colorLabel].join(" / "), c.stock));
+    if (product.variantOptions?.length) return product.variantOptions.map(v => row(v.id, null, v.label, v.stock));
+    return product.requiresChoice ? [] : [row(null, null, null, product.warehouseStock)];
 }
 
 function LoadPicker({ product, existing, apply, close }: {
@@ -326,20 +370,7 @@ function LoadPicker({ product, existing, apply, close }: {
     document.body.style.overflow = "hidden";
     return () => { node.close(); document.body.style.overflow = old; };
   }, []);
-  const [rows, setRows] = useState(() => {
-    function row(variantId: string | null, deviceColorVariantId: string | null, optionLabel: string | null, stock = 0): TransferLine {
-      return {
-        productId: product.id, label: product.nameAr || product.name, sku: product.sku,
-        thumbnailUrl: product.thumbnailUrl, thumbnailAlt: product.thumbnailAlt,
-        variantId, deviceColorVariantId, optionLabel, maxStock: Math.max(0, stock),
-        quantity: existing.find(l => l.variantId === variantId && l.deviceColorVariantId === deviceColorVariantId)?.quantity ?? 0,
-      };
-    }
-    if (product.deviceColorVariantOptions?.length) return product.deviceColorVariantOptions.map(c =>
-      row(null, c.id, [c.brandLabel, c.modelLabel, c.colorLabel].join(" / "), c.stock));
-    if (product.variantOptions?.length) return product.variantOptions.map(v => row(v.id, null, v.label, v.stock));
-    return [row(null, null, null, product.warehouseStock)];
-  });
+  const [rows, setRows] = useState(() => optionsFor(product,existing));
   const normalize = (s: string) => s.toLowerCase().replace(/[\s/-]/g, "");
   const filtered = rows.filter(r => normalize(r.optionLabel || r.label).includes(normalize(query)));
   const selected = rows.filter(r => r.quantity > 0);

@@ -19,7 +19,7 @@ interface AdminInventoryAdjustPageProps {
  * bookmark to this URL is cleanly redirected to /dashboard by requireRole
  * below, same as any other ADMIN-only admin route — never a broken page. */
 export default async function AdminInventoryAdjustPage({ searchParams }: AdminInventoryAdjustPageProps) {
-  await requireRole([ROLES.ADMIN]);
+  const actor=await requireRole([ROLES.ADMIN]);
 
   const { productId } = await searchParams;
   const [warehouse, options] = await Promise.all([getMainWarehouse(), getWarehouseStockProductOptions()]);
@@ -30,7 +30,7 @@ export default async function AdminInventoryAdjustPage({ searchParams }: AdminIn
         <h2 className="text-xl font-semibold text-neutral-bg">تصحيح المخزون</h2>
         <p className="mt-1 text-sm text-neutral-bg/60">تسجيل إدخال أو إخراج أو تصحيح مخزون في {warehouse.name}</p>
       </div>
-      <AdjustStockPanel products={options} selectedProductId={productId} />
+      <AdjustStockPanel owner={actor.id} products={options} selectedProductId={productId} />
     </div>
   );
 }
